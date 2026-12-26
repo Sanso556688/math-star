@@ -2,116 +2,66 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2563eb">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17264b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="数学小达人">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星际保卫战">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>数学小达人</title>
+<title>舒阳的星际保卫战</title>
 <style>
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172554;background:#eff6ff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:env(safe-area-inset-top) 14px calc(18px + env(safe-area-inset-bottom));}
-main{max-width:520px;margin:0 auto;padding-top:14px}.hero{background:linear-gradient(135deg,#2563eb,#7c3aed);color:white;border-radius:26px;padding:22px 20px;box-shadow:0 12px 30px #1e40af25}
-h1{font-size:27px;margin:0 0 6px}.sub{opacity:.9;font-size:14px}.panel{background:white;border-radius:22px;padding:18px;margin-top:14px;box-shadow:0 5px 20px #1e3a8a0d}
-button,select{font:inherit}button{border:0;border-radius:16px;padding:15px 16px;font-weight:700;background:#2563eb;color:white;width:100%;font-size:17px;touch-action:manipulation}
-button.secondary{background:#e0e7ff;color:#1e40af}button.soft{background:#f1f5f9;color:#334155}button:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.level{min-height:64px}
-.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
-.small{font-size:13px;color:#64748b}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stat{background:#f8fafc;border-radius:14px;padding:12px 8px;text-align:center}.num{font-size:22px;font-weight:800;color:#1d4ed8}.label{font-size:12px;color:#64748b}
-.progress{height:9px;background:#dbeafe;border-radius:9px;overflow:hidden;margin:12px 0}.bar{height:100%;background:#22c55e;width:0;transition:width .2s}
-.question{font-size:46px;font-weight:850;text-align:center;padding:24px 0;color:#1e3a8a}.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.answers button{font-size:25px;padding:19px 8px;background:#eff6ff;color:#1e40af;border:2px solid #bfdbfe}.answers button:active{transform:scale(.98)}.feedback{text-align:center;font-size:18px;font-weight:700;min-height:30px;margin:12px 0}
-.hidden{display:none!important}.pill{display:inline-block;background:#dbeafe;color:#1d4ed8;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700}
-h2{font-size:19px;margin:0 0 10px}.listitem{padding:10px 0;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:12px}.listitem:last-child{border:0}
-footer{text-align:center;color:#94a3b8;font-size:12px;padding:18px}
+:root{font-family:ui-rounded,system-ui,-apple-system,"PingFang SC",sans-serif;color:#f5f8ff;background:#101a35}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#263c70,#101a35 65%);padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);display:flex;justify-content:center}
+#app{width:min(100%,620px);padding:16px 0 24px}.top{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 14px}.eyebrow{font-size:10px;letter-spacing:2px;color:#a9c8ff;font-weight:800}.brand{font-size:22px;font-weight:950}.panel{background:rgba(255,255,255,.08);border:1px solid rgba(190,216,255,.2);border-radius:19px;padding:15px;box-shadow:0 8px 28px #07102755;margin-bottom:12px}.muted{color:#b9c9e5;font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.stat{background:#ffffff0d;border-radius:13px;text-align:center;padding:9px 3px}.stat b{display:block;font-size:21px}.stat small{color:#b9c9e5;font-size:11px}.btn{border:0;border-radius:14px;padding:14px 12px;font-size:15px;font-weight:850;background:linear-gradient(135deg,#2589e9,#5367ed);color:white;box-shadow:0 4px 12px #07102755;cursor:pointer;width:100%;margin:5px 0}.btn.secondary{background:#ffffff12;border:1px solid #ffffff25;color:#eef5ff}.btn:disabled{opacity:.4}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.arena{height:205px;position:relative;overflow:hidden;border-radius:19px;border:1px solid #6984b6;background:linear-gradient(#101b43,#314b7b 70%,#263d55);margin-bottom:12px}.stars{position:absolute;inset:0;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#9ad9ff 1px,transparent 1.5px);background-size:43px 39px,71px 63px;background-position:3px 5px,22px 17px}.planet{position:absolute;width:110px;height:35px;border-radius:50%;background:#6d8fbd;opacity:.42;right:8%;top:25px;box-shadow:0 0 25px #6a9bd8}.ground{position:absolute;bottom:0;height:29px;width:100%;background:linear-gradient(#526d88,#24384e);border-top:2px solid #8ab9d0}.hero{position:absolute;z-index:3;bottom:25px;left:8%;width:54px;height:78px;transition:transform .18s}.helmet{position:absolute;top:0;left:7px;width:40px;height:37px;border-radius:15px 15px 12px 12px;background:linear-gradient(135deg,#fff,#a8c5e5);border:2px solid #e8f5ff;box-shadow:0 2px 9px #6fcaff}.visor{position:absolute;top:10px;left:4px;width:32px;height:18px;border-radius:9px;background:linear-gradient(120deg,#061c4b,#167bd0);box-shadow:inset 0 0 7px #7ce7ff}.eye{position:absolute;top:5px;width:5px;height:7px;border-radius:50%;background:#8ffaff;box-shadow:0 0 6px #8ffaff}.eye.a{left:7px}.eye.b{right:7px}.bodybot{position:absolute;top:36px;left:13px;width:29px;height:29px;border-radius:9px;background:linear-gradient(120deg,#eaf6ff,#6f9dc6);border:2px solid #d9efff}.core{position:absolute;left:9px;top:8px;width:9px;height:9px;border-radius:50%;background:#63eaff;box-shadow:0 0 8px #63eaff}.leg{position:absolute;top:62px;width:10px;height:14px;border-radius:5px;background:#a8c9e5}.leg.l{left:15px}.leg.r{left:31px}.cannon{position:absolute;top:44px;left:38px;width:21px;height:9px;border-radius:4px;background:#62b8e8;border:2px solid #d9f5ff}.monster{position:absolute;z-index:2;bottom:27px;right:12%;width:62px;height:70px;border-radius:48% 48% 40% 40%;background:linear-gradient(140deg,#d18bff,#783cbd);border:3px solid #e9caff;box-shadow:0 0 18px #b16aff;transition:right .25s,filter .15s,transform .15s}.monster:before,.monster:after{content:"";position:absolute;top:-9px;width:15px;height:19px;background:inherit;border:2px solid #e9caff;border-radius:80% 10% 50% 10%;transform:rotate(-25deg)}.monster:before{left:4px}.monster:after{right:4px;transform:scaleX(-1) rotate(-25deg)}.face{position:absolute;top:25px;left:12px;width:34px;height:14px;border-radius:10px;background:#28154a}.face:before,.face:after{content:"";position:absolute;top:3px;width:6px;height:7px;border-radius:50%;background:#fff56d;box-shadow:0 0 5px white}.face:before{left:7px}.face:after{right:7px}.fire{background:linear-gradient(140deg,#ffbd55,#e34a36);box-shadow:0 0 18px #ff7648}.ice{background:linear-gradient(140deg,#b5f5ff,#398bd2);box-shadow:0 0 18px #7ceaff}.mech{background:linear-gradient(140deg,#aebdcb,#596d83);box-shadow:0 0 18px #a9c7dc}.hit{filter:brightness(2);transform:translateX(8px) rotate(8deg)}.shot{position:absolute;z-index:4;left:17%;bottom:78px;width:23px;height:8px;border-radius:8px;background:#8ffaff;box-shadow:0 0 14px #62eaff;animation:fly .28s linear forwards}@keyframes fly{to{left:82%;opacity:.2}}.blast{position:absolute;z-index:5;right:10%;bottom:48px;font-size:35px;animation:pop .4s ease-out forwards}@keyframes pop{0%{transform:scale(.2);opacity:0}50%{transform:scale(1.5);opacity:1}100%{transform:scale(1);opacity:0}}.fireback{transform:translateX(-5px) scale(.96)}.meter{height:8px;background:#ffffff19;border-radius:20px;overflow:hidden}.meter>div{height:100%;background:#61c9ed;border-radius:20px;transition:width .2s}.question{font-size:39px;font-weight:950;text-align:center;padding:15px 0}.answers{display:grid;grid-template-columns:1fr 1fr;gap:9px}.answer{border:1px solid #b7cbe955;border-radius:14px;padding:14px 6px;font-size:22px;font-weight:900;background:#ffffff12;color:white}.answer:disabled{opacity:.7}.hidden{display:none!important}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.feedback{text-align:center;min-height:24px;font-weight:800;font-size:14px;margin-top:8px}.listitem{display:flex;justify-content:space-between;padding:11px;background:#ffffff0d;border-radius:12px;margin:7px 0;font-weight:700}.resultbig{font-size:36px;text-align:center}
 </style>
 </head>
-<body><main>
-<header class="hero"><h1>🌟 数学小达人</h1><div class="sub">每天进步一点点，闯关成为计算小明星！</div></header>
-<section id="home" class="panel">
-<h2>选择练习内容</h2><div class="small">每关20题 · 答题记录自动保存在这台手机的浏览器中</div>
-<div class="grid">
-<button class="level" onclick="start('add10')">🍎 10以内加法</button>
-<button class="level" onclick="start('sub10')">🍐 10以内减法</button>
-<button class="level" onclick="start('add20')">🚀 20以内进位加法</button>
-<button class="level" onclick="start('addNo')">⭐ 20以内不进位加法</button>
-<button class="level" onclick="start('subNo')">🛡️ 20以内不退位减法</button>
-<button class="level secondary" onclick="startReview()">📚 错题专项练习</button>
-</div>
-<div class="stats">
-<div class="stat"><div class="num" id="todayTotal">0</div><div class="label">今日答题</div></div>
-<div class="stat"><div class="num" id="todayRate">—</div><div class="label">今日正确率</div></div>
-<div class="stat"><div class="num" id="wrongCount">0</div><div class="label">错题本</div></div>
-</div>
+<body><main id="app">
+<header class="top"><div><div class="eyebrow">SPACE DEFENDER · MATH QUEST</div><div class="brand">舒阳的星际保卫战 🚀</div></div><div class="muted">专属训练基地</div></header>
+<section id="home">
+ <div class="panel"><b style="font-size:19px">欢迎回来，小队长！</b><p class="muted">答对数学题，发射能量炮，守护我们的星球！</p><div class="stats"><div class="stat"><b id="todayCount">0</b><small>今日答题</small></div><div class="stat"><b id="todayRate">—</b><small>今日正确率</small></div><div class="stat"><b id="wrongCount">0</b><small>待复习错题</small></div></div></div>
+ <div class="panel"><b>选择训练难度</b><button class="btn" data-mode="easy">⭐ 第一档：10以内加减法 · 每题15秒</button><button class="btn" data-mode="simple">🚀 第二档：20以内不进位、不退位 · 每题25秒</button><button class="btn" data-mode="mixed">🔥 第三档：20以内随机混合加减法 · 每题25秒</button></div>
+ <div class="grid2"><button id="wrongPractice" class="btn secondary">📖 错题专项练习</button><button id="statsButton" class="btn secondary">📊 学习记录</button></div><p class="muted" style="text-align:center">每关20题 · 答对攻击怪兽 · 连续答对触发连击</p>
 </section>
-<section id="game" class="panel hidden">
-<div class="row"><span class="pill" id="modeLabel">练习中</span><span class="small" style="text-align:right" id="counter">第1/20题</span></div>
-<div class="progress"><div class="bar" id="bar"></div></div>
-<div class="question" id="question">3 + 4 = ?</div>
-<div class="answers" id="answers"></div><div class="feedback" id="feedback"></div>
-<button id="nextBtn" class="hidden" onclick="nextQuestion()">下一题 →</button>
-<button class="soft" style="margin-top:10px" onclick="goHome()">退出练习</button>
+<section id="game" class="hidden">
+ <div class="row" style="margin-bottom:9px"><button id="quit" class="btn secondary" style="width:auto;margin:0;padding:9px 13px">← 退出</button><b id="modeLabel">训练中</b><b id="progress">1 / 20</b></div><div class="meter" style="margin-bottom:11px"><div id="progressBar" style="width:5%"></div></div>
+ <div class="arena"><div class="stars"></div><div class="planet"></div><div class="ground"></div><div id="hero" class="hero"><div class="helmet"><div class="visor"><i class="eye a"></i><i class="eye b"></i></div></div><div class="bodybot"><div class="core"></div></div><div class="leg l"></div><div class="leg r"></div><div class="cannon"></div></div><div id="monster" class="monster"><div class="face"></div></div><div id="arenaFx"></div><b id="streak" style="position:absolute;top:9px;left:12px;color:white;font-size:12px">连击 x0</b><b style="position:absolute;top:9px;right:12px;color:white;font-size:12px">怪兽逼近中！</b><span id="timerText" style="position:absolute;bottom:5px;left:12px;color:white;font-size:12px">剩余15秒</span></div>
+ <div class="panel"><div class="row muted"><b id="qIndex">第1题</b><b id="clock">15秒</b></div><div id="question" class="question">3 + 5 = ?</div><div class="meter"><div id="timeBar" style="width:100%"></div></div><div id="feedback" class="feedback">快来计算，保护基地！</div></div><div id="answers" class="answers"></div><p class="muted" style="text-align:center">答对发射炮弹；超时怪兽将摧毁炮台！</p>
 </section>
-<section id="result" class="panel hidden">
-<h2 id="resultTitle">闯关完成！</h2><div id="resultMsg" style="font-size:17px;line-height:1.6"></div>
-<div class="stats"><div class="stat"><div class="num" id="scoreNum">0/20</div><div class="label">答对题数</div></div><div class="stat"><div class="num" id="rateNum">0%</div><div class="label">正确率</div></div><div class="stat"><div class="num" id="timeNum">20</div><div class="label">本次答题</div></div></div>
-<button style="margin-top:14px" onclick="goHome()">返回首页</button>
-</section>
-<section id="records" class="panel">
-<div class="row"><h2>📈 学习记录</h2><button class="soft" style="max-width:105px;padding:9px;font-size:13px" onclick="showHistory()">刷新</button></div>
-<div id="history" class="small">开始练习后，这里会显示每日记录。</div>
-</section>
-<footer>坚持练习，越来越棒！💪</footer>
+<section id="result" class="panel hidden" style="text-align:center"><div class="resultbig" id="resultIcon">🏆</div><h2 id="resultTitle" style="font-size:25px;font-weight:950;margin:8px">任务完成！</h2><p id="resultMessage" class="muted"></p><div class="stats"><div class="stat"><b id="resultCorrect">0</b><small>答对</small></div><div class="stat"><b id="resultRate">0%</b><small>正确率</small></div><div class="stat"><b id="resultWrong">0</b><small>错题</small></div></div><button id="resultWrongPractice" class="btn secondary">📖 练习本次错题</button><button id="again" class="btn">再挑战一次</button><button id="backHome" class="btn secondary">返回训练基地</button></section>
+<section id="wrongPage" class="hidden"><div class="row"><h2 style="font-size:20px;font-weight:950">📖 错题本</h2><button class="btn secondary" id="wrongBack" style="width:auto">返回</button></div><div class="panel"><p class="muted">答错或超时的题目会自动收集。复习答对后，该题会从错题本移除。</p><div id="wrongList"></div></div><button id="startWrong" class="btn">开始错题专项练习</button></section>
+<section id="statsPage" class="hidden"><div class="row"><h2 style="font-size:20px;font-weight:950">📊 学习记录</h2><button class="btn secondary" id="statsBack" style="width:auto">返回</button></div><div class="panel"><b>今日学习情况</b><div class="stats"><div class="stat"><b id="statTotal">0</b><small>累计答题</small></div><div class="stat"><b id="statRate">—</b><small>今日正确率</small></div><div class="stat"><b id="statWrong">0</b><small>错题待复习</small></div></div></div><div class="panel"><b>最近学习记录</b><div id="history" style="margin-top:10px"></div></div></section>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const today=()=>new Date().toLocaleDateString('en-CA');
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let daily=load('math_daily',{}), wrong=load('math_wrong',[]), questions=[], idx=0, score=0, mode='', review=false, locked=false, answered=0;
-function updateHome(){
- let d=daily[today()]||{total:0,correct:0,rounds:0};
- $('todayTotal').textContent=d.total;$('todayRate').textContent=d.total?Math.round(d.correct/d.total*100)+'%':'—';$('wrongCount').textContent=wrong.length;showHistory();
+(()=>{'use strict';
+const $=id=>document.getElementById(id),KEY='shuyang_space_math_final_v1';
+let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}store.days ||= {};store.wrongs ||= [];store.history ||= [];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}},day=()=>new Date().toLocaleDateString('sv-SE'),today=()=>store.days[day()]||{total:0,correct:0};
+let mode='easy',questions=[],index=0,correct=0,wrong=[],streak=0,timeLimit=15,left=15,timer=null,locked=false,wrongMode=false;
+const modes={easy:'10以内加减法',simple:'20以内不进位、不退位',mixed:'20以内随机混合'};
+function show(id){['home','game','result','wrongPage','statsPage'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+const rand=n=>Math.floor(Math.random()*n);
+function makeQuestion(m){
+ let a,b,op,pairs=[];
+ if(m==='easy'){op=Math.random()<.5?'+':'−';a=rand(11);b=rand(11);if(op==='−'&&b>a)[a,b]=[b,a]}
+ else if(m==='simple'){const add=[],sub=[];for(let x=0;x<=20;x++)for(let y=0;y<=20-x;y++)if(x%10+y%10<10)add.push([x,y]);for(let x=0;x<=20;x++)for(let y=0;y<=x;y++)if(x%10>=y%10)sub.push([x,y]);op=Math.random()<.5?'+':'−';[a,b]=(op==='+'?add:sub)[rand((op==='+'?add:sub).length)]}
+ else{const t=['addNo','addCarry','subNo','subBorrow'][rand(4)];if(t==='addNo'||t==='addCarry'){op='+';for(let x=0;x<=20;x++)for(let y=0;y<=20-x;y++)if((x%10+y%10>=10)===(t==='addCarry'))pairs.push([x,y])}else{op='−';for(let x=0;x<=20;x++)for(let y=0;y<=x;y++)if((x%10<y%10)===(t==='subBorrow'))pairs.push([x,y])}[a,b]=pairs[rand(pairs.length)]}
+ return {a,b,op,answer:op==='+'?a+b:a-b,key:`${a}${op}${b}`}
 }
-function showHistory(){
- let days=Object.keys(daily).sort().reverse().slice(0,7);
- $('history').innerHTML=days.length?days.map(k=>{let d=daily[k],r=d.total?Math.round(d.correct/d.total*100):0;return `<div class="listitem"><span>${k}<br><span class="small">${d.rounds||0}关完成</span></span><b>${d.total}题 · ${r}%</b></div>`}).join(''):'开始练习后，这里会显示每日记录。';
-}
-function addDaily(ok){let d=daily[today()]||{total:0,correct:0,rounds:0};d.total++;if(ok)d.correct++;daily[today()]=d;save('math_daily',daily)}
-function gen(type){
- let a,b,op='+';
- if(type==='add10'){a=rand(0,9);b=rand(0,9-a)}
- if(type==='sub10'){a=rand(0,10);b=rand(0,a);op='−'}
- if(type==='add20'){a=rand(1,19);b=rand(1,20-a);while(a%10+b%10<10){a=rand(1,19);b=rand(1,20-a)}}
- if(type==='addNo'){a=rand(1,19);b=rand(0,Math.min(9-a%10,20-a))}
- if(type==='subNo'){a=rand(10,20);b=rand(0,Math.min(a%10,a))}
- return {a,b,op,answer:op==='+'?a+b:a-b};
-}
-function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
-function start(type){mode=type;review=false;questions=Array.from({length:20},()=>gen(type));begin('闯关练习')}
-function startReview(){if(!wrong.length){alert('错题本还是空的，先去闯几关吧！');return}review=true;mode='review';questions=[...wrong].sort(()=>Math.random()-.5).slice(0,20);begin('错题专项练习')}
-function begin(label){idx=0;score=0;answered=0;locked=false;$('home').classList.add('hidden');$('records').classList.add('hidden');$('result').classList.add('hidden');$('game').classList.remove('hidden');$('modeLabel').textContent=label;render()}
-function render(){
- let q=questions[idx];locked=false;$('counter').textContent=`第${idx+1}/${questions.length}题`;$('bar').style.width=(idx/questions.length*100)+'%';$('question').textContent=`${q.a} ${q.op} ${q.b} = ?`;$('feedback').textContent='';$('nextBtn').classList.add('hidden');
- let opts=new Set([q.answer]);while(opts.size<4){let v=q.answer+rand(-5,5);if(v>=0&&v<=20)opts.add(v)}let arr=[...opts].sort(()=>Math.random()-.5);
- $('answers').innerHTML=arr.map(v=>`<button onclick="answer(${v})">${v}</button>`).join('');
-}
-function answer(v){if(locked)return;locked=true;let q=questions[idx],ok=v===q.answer;answered++;addDaily(ok);
- if(ok){score++;$('feedback').textContent='🎉 太棒了，答对啦！';$('feedback').style.color='#16a34a';if(review){wrong=wrong.filter(x=>!(x.a===q.a&&x.b===q.b&&x.op===q.op));save('math_wrong',wrong)}}
- else{$('feedback').textContent=`💛 再接再厉！正确答案是 ${q.answer}`;$('feedback').style.color='#ea580c';if(!wrong.some(x=>x.a===q.a&&x.b===q.b&&x.op===q.op)){wrong.push(q);save('math_wrong',wrong)}}
- [...$('answers').children].forEach(b=>{b.disabled=true;if(Number(b.textContent)===q.answer)b.style.background='#dcfce7';else if(Number(b.textContent)===v)b.style.background='#fee2e2'});
- $('nextBtn').textContent=idx===questions.length-1?'完成本次练习':'下一题 →';$('nextBtn').classList.remove('hidden');updateHome();
-}
-function nextQuestion(){if(idx<questions.length-1){idx++;render()}else finish()}
-function finish(){
- let rate=Math.round(score/questions.length*100),d=daily[today()]||{total:0,correct:0,rounds:0};if(!review){d.rounds++;daily[today()]=d;save('math_daily',daily)}
- $('game').classList.add('hidden');$('result').classList.remove('hidden');$('records').classList.remove('hidden');
- $('resultTitle').textContent=rate>=90?'🏆 太厉害了！数学小明星！':'🌈 你已经很努力啦！';
- $('resultMsg').textContent=rate>=90?'你这次表现非常棒！正确率超过90%，继续保持，你真是计算小能手！':'每一次练习都是进步！这次还没达到90%也没关系，看看错题，再试一次，你一定会越来越棒！';
- $('scoreNum').textContent=`${score}/${questions.length}`;$('rateNum').textContent=rate+'%';$('timeNum').textContent=answered;updateHome();
-}
-function goHome(){$('game').classList.add('hidden');$('result').classList.add('hidden');$('home').classList.remove('hidden');$('records').classList.remove('hidden');updateHome()}
-if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-updateHome();
-</script></body></html>
+function optionsFor(q){let s=new Set([q.answer]);while(s.size<4){let n=q.answer+rand(9)-4;if(n>=0&&n<=20)s.add(n)}return [...s].sort(()=>Math.random()-.5)}
+function refreshHome(){let t=today();$('todayCount').textContent=t.total;$('todayRate').textContent=t.total?Math.round(t.correct/t.total*100)+'%':'—';$('wrongCount').textContent=store.wrongs.length}
+function begin(m,isWrong=false){mode=m;wrongMode=isWrong;questions=isWrong?store.wrongs.slice(0,20).map(x=>({...x})):Array.from({length:20},()=>makeQuestion(m));if(!questions.length){alert('太棒了！错题本已经清空。');return}index=0;correct=0;wrong=[];streak=0;timeLimit=m==='easy'?15:25;$('modeLabel').textContent=isWrong?'错题专项练习':modes[m];show('game');nextQuestion()}
+function nextQuestion(){clearInterval(timer);if(index>=questions.length){finish();return}locked=false;left=timeLimit;let q=questions[index];$('progress').textContent=(index+1)+' / '+questions.length;$('qIndex').textContent='第'+(index+1)+'题';$('progressBar').style.width=((index+1)/questions.length*100)+'%';$('question').textContent=q.a+' '+q.op+' '+q.b+' = ?';$('feedback').textContent='快来计算，保护基地！';$('clock').textContent=left+'秒';$('timerText').textContent='剩余'+left+'秒';$('timeBar').style.width='100%';$('monster').className='monster '+['','fire','ice','mech'][rand(4)];$('monster').style.right='12%';$('streak').textContent='连击 x'+streak;$('answers').innerHTML='';optionsFor(q).forEach(n=>{let b=document.createElement('button');b.className='answer';b.textContent=n;b.onclick=()=>answer(n);$('answers').appendChild(b)});timer=setInterval(()=>{left--;let pct=Math.max(0,left/timeLimit*100);$('clock').textContent=left+'秒';$('timerText').textContent='剩余'+left+'秒';$('timeBar').style.width=pct+'%';$('monster').style.right=(12+(timeLimit-left)/timeLimit*25)+'%';if(left<=0){clearInterval(timer);answer(null)}},1000)}
+function recordWrong(q){if(!store.wrongs.some(x=>x.key===q.key))store.wrongs.push({...q})}
+function answer(n){if(locked)return;locked=true;clearInterval(timer);let q=questions[index],ok=n===q.answer;if(!wrongMode){let t=today();t.total++;if(ok)t.correct++;store.days[day()]=t}
+ if(ok){correct++;streak++;$('feedback').textContent=streak>=3?'🔥 超级连击！太厉害了！':'🎯 命中！怪兽受到重击！';$('hero').classList.add('fireback');$('monster').classList.add('hit');let shot=document.createElement('div');shot.className='shot';$('arenaFx').appendChild(shot);setTimeout(()=>{shot.remove();let fx=document.createElement('div');fx.className='blast';fx.textContent=streak>=3?'💥':'✨';$('arenaFx').appendChild(fx);setTimeout(()=>fx.remove(),450)},220);setTimeout(()=>$('hero').classList.remove('fireback'),250);if(wrongMode)store.wrongs=store.wrongs.filter(x=>x.key!==q.key)}
+ else{streak=0;wrong.push(q);if(!wrongMode)recordWrong(q);$('feedback').textContent=n===null?'⏰ 时间到！怪兽突破防线！':'💪 没关系，记下来再练一次！';$('monster').classList.add('hit')}
+ save();$('streak').textContent='连击 x'+streak;[...$('answers').children].forEach(b=>{b.disabled=true;if(Number(b.textContent)===q.answer)b.style.borderColor='#37b978'});setTimeout(()=>{index++;nextQuestion()},ok?650:900)}
+function finish(){clearInterval(timer);show('result');let rate=Math.round(correct/questions.length*100),count=questions.length-correct;$('resultCorrect').textContent=correct;$('resultWrong').textContent=count;$('resultRate').textContent=rate+'%';$('resultIcon').textContent='🏆';$('resultTitle').textContent='任务完成！';$('resultMessage').textContent=rate>=90?'陈舒阳，太棒了！你是勇敢又聪明的星际守护队长！继续保持！':`陈舒阳，今天已经很努力啦！你答对了${correct}题。把错题再练一练，下次一定会更棒！`;$('resultWrongPractice').classList.toggle('hidden',wrong.length===0);if(!wrongMode){store.history.unshift({date:day(),mode:modes[mode],correct,total:questions.length,rate});store.history=store.history.slice(0,30);save()}refreshHome()}
+function renderWrong(){$('wrongList').innerHTML='';if(!store.wrongs.length){$('wrongList').textContent='错题本空空的，继续保持！🎉'}store.wrongs.forEach(q=>{let d=document.createElement('div');d.className='listitem';let a=document.createElement('span');a.textContent=q.a+' '+q.op+' '+q.b+' = ?';let b=document.createElement('span');b.textContent='答案：'+q.answer;d.append(a,b);$('wrongList').appendChild(d)});$('startWrong').disabled=!store.wrongs.length}
+function renderStats(){let t=today();$('statTotal').textContent=t.total;$('statRate').textContent=t.total?Math.round(t.correct/t.total*100)+'%':'—';$('statWrong').textContent=store.wrongs.length;$('history').innerHTML='';if(!store.history.length)$('history').textContent='还没有闯关记录，开始第一场挑战吧！';store.history.slice(0,12).forEach(h=>{let d=document.createElement('div');d.className='listitem';let a=document.createElement('span');a.textContent=h.date+' · '+h.mode;let b=document.createElement('b');b.textContent=h.correct+'/'+h.total+'（'+h.rate+'%）';d.append(a,b);$('history').appendChild(d)})}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>begin(b.dataset.mode));$('quit').onclick=()=>{clearInterval(timer);show('home');refreshHome()};$('wrongPractice').onclick=()=>{renderWrong();show('wrongPage')};$('wrongBack').onclick=()=>{show('home');refreshHome()};$('startWrong').onclick=()=>begin('mixed',true);$('statsButton').onclick=()=>{renderStats();show('statsPage')};$('statsBack').onclick=()=>{show('home');refreshHome()};$('again').onclick=()=>begin(mode,wrongMode);$('backHome').onclick=()=>{show('home');refreshHome()};$('resultWrongPractice').onclick=()=>{renderWrong();show('wrongPage')};refreshHome();
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+</body></html>
