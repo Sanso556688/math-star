@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<!-- 关键：百度在线 TTS 有防盗链，请求带上本站 Referer 时只返回空内容（200 但不是音频），
+     小米平板上就一直没声音（2026-12-28 实测：带 github.io Referer 返回空，
+     不带 Referer 返回 audio/mpeg）。全站不发送 Referer，在线朗读才能播。 -->
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#17264b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -595,7 +599,7 @@ function sfx(name){
    自动播放被浏览器拦截（NotAllowedError）时回调 onBlocked，听音题会把
    按钮放大成“点我听读音”让孩子点一下再播。 */
 var zhVoice=null, altZhVoice=null, speechOK = ("speechSynthesis" in window), voicesLoaded=false;
-var systemBroken=false, systemTimeouts=0, lastVoiceMode=null, voiceStatusMsg="";
+var systemBroken=false, lastVoiceMode=null, voiceStatusMsg="", lastFailReason="";
 var speakSeq=0, ttsAudio=null, audioUnlocked=false;
 function isMandarinVoice(v){
   var lang=(v.lang||"").toLowerCase().replace(/_/g,"-");
@@ -662,6 +666,7 @@ function updateVoiceUI(){
       t="正在检测朗读语音…";
     }
     if(voiceStatusMsg) t+=" "+voiceStatusMsg;
+    if(lastFailReason) t+=" 最近一次失败原因："+lastFailReason+"。";
     info.textContent=t;
   }
   if(help){
@@ -673,7 +678,10 @@ function updateVoiceUI(){
 }
 /* 在线 TTS：百度翻译优先（国内平板连得上），失败再试谷歌。
    注意 tts.baidu.com/text2audio 现在缺 pid 参数只返回 JSON 报错、不是音频，
-   实测 fanyi.baidu.com/gettts 才返回 audio/mpeg（2026-12-28 验证）。 */
+   实测 fanyi.baidu.com/gettts 才返回 audio/mpeg（2026-12-28 验证）。
+   百度接口有防盗链：请求带本站 Referer 时返回空内容，所以 head 里有
+   <meta name="referrer" content="no-referrer">，Audio 元素也设 referrerPolicy，
+   两处都不能删，删了小米平板立刻又没声音。 */
 function onlineTTSUrls(text){
   var q=encodeURIComponent(text);
   return [
@@ -682,7 +690,13 @@ function onlineTTSUrls(text){
   ];
 }
 function getAudio(){
-  if(!ttsAudio){ ttsAudio=new Audio(); ttsAudio.preload="auto"; }
+  /* 全程复用同一个 Audio 元素：首次触摸用它静音解锁，之后只换 src 再 play()，
+     新建元素在安卓上会被自动播放策略拦截。 */
+  if(!ttsAudio){
+    ttsAudio=new Audio(); ttsAudio.preload="auto";
+    try{ ttsAudio.referrerPolicy="no-referrer"; }catch(e){}
+    try{ ttsAudio.setAttribute("referrerpolicy","no-referrer"); }catch(e){}
+  }
   return ttsAudio;
 }
 /* 安卓自动播放限制：第一次触摸时用一段静音解锁 Audio 元素，
@@ -713,7 +727,7 @@ function unlockAudio(){
       a.muted=true; a.src=uri;
       var p=a.play();
       if(p && p.then) p.then(function(){ if(a.src===uri){ a.pause(); a.muted=false; } },
-                             function(){ a.muted=false; });
+                             function(){ a.muted=false; audioUnlocked=false; });
       else { a.pause(); a.muted=false; }
     }
   }catch(e){}
@@ -724,10 +738,11 @@ function stopSpeech(){
   if(ttsAudio){ try{ ttsAudio.pause(); }catch(e){} }
 }
 function markStarted(mode,opts){
-  lastVoiceMode=mode; voiceStatusMsg="";
+  lastVoiceMode=mode; voiceStatusMsg=""; lastFailReason="";
   updateVoiceUI();
   if(opts.onStart) opts.onStart();
 }
+var ONLINE_NAMES=["百度在线语音","谷歌在线语音"];
 function playOnline(text,seq,opts,stage){
   var urls=onlineTTSUrls(text);
   if(stage>=urls.length){ playAltVoice(text,seq,opts); return; }
@@ -735,6 +750,7 @@ function playOnline(text,seq,opts,stage){
   var watch=setTimeout(function(){          /* 网络卡住既不报错也不出声：超时换下一家 */
     if(settled || seq!==speakSeq) return;
     settled=true; cleanup();
+    lastFailReason=ONLINE_NAMES[stage]+"加载超时（网络太慢或连不上）";
     try{ a.pause(); }catch(e){}
     playOnline(text,seq,opts,stage+1);
   },6000);
@@ -747,29 +763,36 @@ function playOnline(text,seq,opts,stage){
   a.onerror=function(){
     if(settled || seq!==speakSeq) return;
     settled=true; cleanup();
+    lastFailReason=ONLINE_NAMES[stage]+"加载失败（网络错误或接口返回的不是音频）";
     playOnline(text,seq,opts,stage+1);
   };
   try{
+    /* 同步换 src 并 play()：点击触发时必须在同一次调用栈里完成，
+       任何 setTimeout/Promise 延迟都会脱离用户手势、被安卓拦截。 */
     a.muted=false; a.volume=1; a.src=urls[stage];
-    var p=a.play();                          /* 尽量在点击手势链路内调用，安卓才放行 */
+    var p=a.play();
     if(p && p.catch) p.catch(function(err){
       if(settled || seq!==speakSeq) return;
       settled=true; cleanup();
       if(err && err.name==="NotAllowedError"){
-        /* 自动播放被拦截：换一家也会被拦，直接让孩子点按钮 */
+        /* 自动播放被拦截：换一家也会被拦，直接让孩子点按钮，
+           下一次点击在手势内同步 play() 就能出声 */
+        lastFailReason="自动播放被浏览器拦截，需要点一下按钮";
+        updateVoiceUI();
         if(opts.onBlocked) opts.onBlocked();
         else if(opts.onFail) opts.onFail();
       }else{
+        lastFailReason=ONLINE_NAMES[stage]+"播放失败（"+((err&&err.name)||"未知错误")+"）";
         playOnline(text,seq,opts,stage+1);
       }
     });
   }catch(e){
-    if(!settled){ settled=true; cleanup(); playOnline(text,seq,opts,stage+1); }
+    if(!settled){ settled=true; cleanup(); lastFailReason=ONLINE_NAMES[stage]+"播放异常"; playOnline(text,seq,opts,stage+1); }
   }
 }
 function playAltVoice(text,seq,opts){
   if(speechOK && altZhVoice) speakSystem(text,seq,opts,altZhVoice,true);
-  else if(opts.onFail) opts.onFail();
+  else { updateVoiceUI(); if(opts.onFail) opts.onFail(); }
 }
 function speakSystem(text,seq,opts,voice,isAlt){
   var started=false, done=false;
@@ -780,9 +803,15 @@ function speakSystem(text,seq,opts,voice,isAlt){
   function fallback(reason){
     if(done || seq!==speakSeq) return;
     done=true; clearTimeout(watch);
-    if(isAlt){ if(opts.onFail) opts.onFail(); return; }
-    if(reason==="error") systemBroken=true;
-    else { systemTimeouts++; if(systemTimeouts>=2) systemBroken=true; }
+    if(isAlt){
+      lastFailReason="系统其他中文语音也没出声";
+      updateVoiceUI();
+      if(opts.onFail) opts.onFail(); return;
+    }
+    /* 系统语音只要假死/报错一次就记住：这次切换已脱离点击手势、可能被拦截，
+       但下一次点击会跳过系统语音、直接在手势内同步播在线语音，保证出声。 */
+    systemBroken=true;
+    lastFailReason=reason==="error" ? "系统语音报错，已切换在线语音" : "系统语音没有出声（假死），已切换在线语音";
     try{ window.speechSynthesis.cancel(); }catch(e){}
     updateVoiceUI();
     playOnline(text,seq,opts,0);
@@ -814,6 +843,8 @@ function speak(text,opts){
   pickVoice();                       /* 每次朗读前重新确认，语音晚加载也能选上 */
   stopSpeech();                      /* 先停掉上一条，避免排队重叠 */
   var seq=speakSeq;
+  /* 没有普通话语音（安卓常见）或系统语音已确认假死：不要先试系统 TTS，
+     直接同步 play() 在线音频，点击时就在用户手势链路内，安卓才放行。 */
   if(speechOK && zhVoice && !systemBroken) speakSystem(text,seq,opts,zhVoice,false);
   else playOnline(text,seq,opts,0);
   return true;
