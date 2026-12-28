@@ -587,19 +587,22 @@ function sfx(name){
   else if(name==="win"){ [523,659,784,1046,784,1046].forEach(function(f,i){beep(f,.26,"sine",i*.14,.16);}); }
   else if(name==="click"){ beep(660,.07,"sine",0,.08); }
 }
-/* 语音朗读链路（小米/安卓平板实测：系统 speechSynthesis 没有可用中文语音或
-   引擎假死不出声，游戏音效却正常）：
-   1. 设备有 zh-CN 普通话语音 → 优先用系统语音（iPhone「婷婷」走这条，不变）。
-      必须显式挑普通话语音：只取“第一个 zh 语音”会在 iPhone 上选到粤语
-      （zh-HK）或台湾腔（zh-TW）；不指定 voice 系统还可能用英文语音硬读汉字。
-   2. 没有普通话语音、系统朗读 onerror、或开始后约1.2秒没有 onstart
-      （安卓常见假死）→ 自动改用在线 TTS 音频：先百度，失败再谷歌。
-   3. 在线也失败 → 退而用系统里的其他中文语音（zh-TW/zh-HK）；
+/* 语音朗读链路（2026-12-28 用户实测：在线语音比 iPhone 自带语音更清晰，
+   小米平板也靠在线语音才有声；故所有设备统一在线优先）：
+   1. 先用在线 TTS 音频：百度 fanyi gettts 优先，失败再谷歌。点击触发时
+      同步 play()（复用同一 Audio 元素、no-referrer），在用户手势链路内。
+   2. 在线失败/没网 → 自动切回系统普通话语音。必须显式挑普通话语音：
+      只取“第一个 zh 语音”会在 iPhone 上选到粤语（zh-HK）或台湾腔
+      （zh-TW）；不指定 voice 系统还可能用英文语音硬读汉字。
+      在线两家都失败后记 60 秒冷却：期间朗读直接同步用系统语音
+      （iOS 系统语音在异步回调里常不出声，点击手势内同步调用才可靠），
+      冷却结束或网络恢复后自动再试在线语音。
+   3. 系统普通话也没有/不出声 → 退而用其他中文语音（zh-TW/zh-HK）；
       还不行就回调 onFail，调用方显示拼音提示，绝不静默失败。
    自动播放被浏览器拦截（NotAllowedError）时回调 onBlocked，听音题会把
    按钮放大成“点我听读音”让孩子点一下再播。 */
 var zhVoice=null, altZhVoice=null, speechOK = ("speechSynthesis" in window), voicesLoaded=false;
-var systemBroken=false, lastVoiceMode=null, voiceStatusMsg="", lastFailReason="";
+var systemBroken=false, onlineBrokenUntil=0, lastVoiceMode=null, voiceStatusMsg="", lastFailReason="";
 var speakSeq=0, ttsAudio=null, audioUnlocked=false;
 function isMandarinVoice(v){
   var lang=(v.lang||"").toLowerCase().replace(/_/g,"-");
@@ -639,31 +642,32 @@ function pickVoice(){
   }catch(e){}
   updateVoiceUI();
 }
-function onlineMode(){
-  return !speechOK || systemBroken || (voicesLoaded && !zhVoice);
-}
+function onlineInCooldown(){ return Date.now()<onlineBrokenUntil; }
 function updateVoiceUI(){
   var note=$("voiceNote"), info=$("voiceInfo"), help=$("voiceHelp");
   if(note){
-    if(onlineMode()){
+    /* 所有设备都在线优先；只有连系统兜底语音都没有时才在首页提醒联网 */
+    var noSystemFallback = !speechOK || (voicesLoaded && !zhVoice && !altZhVoice)
+      || (systemBroken && !altZhVoice);
+    if(noSystemFallback){
       note.style.display="";
-      note.textContent="ℹ️ 这台设备没有可用的系统普通话语音，汉字读音会自动用在线语音播放，需要保持联网。";
+      note.textContent="ℹ️ 汉字读音用在线语音播放，需要保持联网。这台设备没有可用的系统中文语音，没网时听音选字会显示拼音提示。";
     }else{
       note.style.display="none";
     }
   }
   if(info){
     var t;
-    if(zhVoice && !systemBroken){
-      t="当前朗读方式：系统普通话语音「"+zhVoice.name+"」（"+zhVoice.lang+"）。";
-    }else if(onlineMode()){
-      t="当前朗读方式：在线语音（需要联网）";
-      if(systemBroken) t+="。系统语音没有出声，已自动切换";
-      else if(!speechOK) t+="。这台设备不支持系统朗读";
-      else t+="。这台设备没有系统普通话语音";
-      t+="。";
+    if(onlineInCooldown() && zhVoice && !systemBroken){
+      t="当前朗读方式：在线语音优先；刚才在线语音连不上，已自动切到系统普通话语音「"+zhVoice.name+"」（"+zhVoice.lang+"），稍后会自动再试在线语音。";
+    }else if(zhVoice && !systemBroken){
+      t="当前朗读方式：在线语音优先（需要联网，发音更清晰）；没网或在线语音连不上时，自动切回系统普通话语音「"+zhVoice.name+"」（"+zhVoice.lang+"）。";
+    }else if(altZhVoice){
+      t="当前朗读方式：在线语音优先（需要联网，发音更清晰）；没网或在线语音连不上时，自动切回系统中文语音「"+altZhVoice.name+"」（"+altZhVoice.lang+"）。";
+    }else if(speechOK && !voicesLoaded){
+      t="当前朗读方式：在线语音优先（需要联网，发音更清晰）；没网时自动切回系统普通话语音。正在检测这台设备的系统语音…";
     }else{
-      t="正在检测朗读语音…";
+      t="当前朗读方式：在线语音（需要联网）。这台设备没有可用的系统中文语音，没网时听音选字会显示拼音提示。";
     }
     if(voiceStatusMsg) t+=" "+voiceStatusMsg;
     if(lastFailReason) t+=" 最近一次失败原因："+lastFailReason+"。";
@@ -671,9 +675,9 @@ function updateVoiceUI(){
   }
   if(help){
     help.style.display="";
-    help.textContent="朗读顺序：先用设备自带的普通话语音（如 iPhone 的「婷婷」）；"
-      +"设备没有普通话语音、或系统语音不出声时，自动改用在线语音（需要联网）；"
-      +"在线语音也连不上时，听音选字会显示拼音提示。";
+    help.textContent="朗读顺序：所有设备都先用在线语音（需要联网）；"
+      +"在线语音连不上或没网时，自动切回设备自带的普通话语音（如 iPhone 的「婷婷」）；"
+      +"系统语音也没有时，听音选字会显示拼音提示。";
   }
 }
 /* 在线 TTS：百度翻译优先（国内平板连得上），失败再试谷歌。
@@ -743,28 +747,35 @@ function markStarted(mode,opts){
   if(opts.onStart) opts.onStart();
 }
 var ONLINE_NAMES=["百度在线语音","谷歌在线语音"];
-function playOnline(text,seq,opts,stage){
+function playOnline(text,seq,opts,stage,chain){
   var urls=onlineTTSUrls(text);
-  if(stage>=urls.length){ playAltVoice(text,seq,opts); return; }
+  if(stage>=urls.length){
+    /* 两家在线都失败：记一分钟冷却，期间下一次朗读直接在点击手势内用系统语音
+       （iOS 系统语音在异步回调里常被拦截不出声，同步调用才可靠）；
+       一分钟后或网络恢复（online 事件）自动再试在线语音。 */
+    onlineBrokenUntil=Date.now()+60000;
+    fallbackSystem(text,seq,opts,chain); return;
+  }
   var a=getAudio(), settled=false;
   var watch=setTimeout(function(){          /* 网络卡住既不报错也不出声：超时换下一家 */
     if(settled || seq!==speakSeq) return;
     settled=true; cleanup();
     lastFailReason=ONLINE_NAMES[stage]+"加载超时（网络太慢或连不上）";
     try{ a.pause(); }catch(e){}
-    playOnline(text,seq,opts,stage+1);
+    playOnline(text,seq,opts,stage+1,chain);
   },6000);
   function cleanup(){ a.onplaying=null; a.onerror=null; clearTimeout(watch); }
   a.onplaying=function(){
     if(seq!==speakSeq) return;
     settled=true; cleanup();
+    onlineBrokenUntil=0;                     /* 在线通了，清掉冷却 */
     markStarted("online",opts);
   };
   a.onerror=function(){
     if(settled || seq!==speakSeq) return;
     settled=true; cleanup();
     lastFailReason=ONLINE_NAMES[stage]+"加载失败（网络错误或接口返回的不是音频）";
-    playOnline(text,seq,opts,stage+1);
+    playOnline(text,seq,opts,stage+1,chain);
   };
   try{
     /* 同步换 src 并 play()：点击触发时必须在同一次调用栈里完成，
@@ -783,38 +794,51 @@ function playOnline(text,seq,opts,stage){
         else if(opts.onFail) opts.onFail();
       }else{
         lastFailReason=ONLINE_NAMES[stage]+"播放失败（"+((err&&err.name)||"未知错误")+"）";
-        playOnline(text,seq,opts,stage+1);
+        playOnline(text,seq,opts,stage+1,chain);
       }
     });
   }catch(e){
-    if(!settled){ settled=true; cleanup(); lastFailReason=ONLINE_NAMES[stage]+"播放异常"; playOnline(text,seq,opts,stage+1); }
+    if(!settled){ settled=true; cleanup(); lastFailReason=ONLINE_NAMES[stage]+"播放异常"; playOnline(text,seq,opts,stage+1,chain); }
   }
 }
-function playAltVoice(text,seq,opts){
-  if(speechOK && altZhVoice) speakSystem(text,seq,opts,altZhVoice,true);
-  else { updateVoiceUI(); if(opts.onFail) opts.onFail(); }
+function fallbackSystem(text,seq,opts,chain){
+  if(speechOK && zhVoice && !systemBroken && !chain.triedMandarin){
+    chain.triedMandarin=true;
+    speakSystem(text,seq,opts,zhVoice,false,chain);
+  }else if(speechOK && altZhVoice && !chain.triedAlt){
+    chain.triedAlt=true;
+    speakSystem(text,seq,opts,altZhVoice,true,chain);
+  }else{
+    updateVoiceUI();
+    if(opts.onFail) opts.onFail();
+  }
 }
-function speakSystem(text,seq,opts,voice,isAlt){
+function speakSystem(text,seq,opts,voice,isAlt,chain){
   var started=false, done=false;
   var watch=setTimeout(function(){
     if(started || done || seq!==speakSeq) return;
-    fallback("timeout");                     /* 约1.2秒没 onstart：安卓引擎假死 */
+    fallback("timeout");                     /* 约1.2秒没 onstart：引擎假死或被拦截 */
   },1200);
   function fallback(reason){
     if(done || seq!==speakSeq) return;
     done=true; clearTimeout(watch);
-    if(isAlt){
-      lastFailReason="系统其他中文语音也没出声";
-      updateVoiceUI();
-      if(opts.onFail) opts.onFail(); return;
-    }
-    /* 系统语音只要假死/报错一次就记住：这次切换已脱离点击手势、可能被拦截，
-       但下一次点击会跳过系统语音、直接在手势内同步播在线语音，保证出声。 */
-    systemBroken=true;
-    lastFailReason=reason==="error" ? "系统语音报错，已切换在线语音" : "系统语音没有出声（假死），已切换在线语音";
     try{ window.speechSynthesis.cancel(); }catch(e){}
+    if(!chain.triedOnline){
+      /* 系统语音是这次朗读的首选（在线冷却中、点击手势内同步调用）却没出声：
+         说明系统引擎真的不可用，记住它，改试在线语音。 */
+      if(!isAlt) systemBroken=true;
+      lastFailReason=reason==="error" ? "系统语音报错，已切换在线语音" : "系统语音没有出声，已切换在线语音";
+      chain.triedOnline=true;
+      updateVoiceUI();
+      playOnline(text,seq,opts,0,chain);
+      return;
+    }
+    /* 在线已失败、系统语音是异步兜底才没出声：iOS 上可能只是脱离了点击手势
+       被拦截，不标记系统语音损坏——下一次点击在在线冷却期内会同步用系统语音，
+       那时通常就能出声。这次先退到其他中文语音，还不行就显拼音。 */
+    lastFailReason=isAlt ? "在线语音和系统中文语音都没出声" : "在线语音连不上，系统普通话语音也没出声";
     updateVoiceUI();
-    playOnline(text,seq,opts,0);
+    fallbackSystem(text,seq,opts,chain);
   }
   try{
     var u=new SpeechSynthesisUtterance(text);
@@ -843,10 +867,18 @@ function speak(text,opts){
   pickVoice();                       /* 每次朗读前重新确认，语音晚加载也能选上 */
   stopSpeech();                      /* 先停掉上一条，避免排队重叠 */
   var seq=speakSeq;
-  /* 没有普通话语音（安卓常见）或系统语音已确认假死：不要先试系统 TTS，
-     直接同步 play() 在线音频，点击时就在用户手势链路内，安卓才放行。 */
-  if(speechOK && zhVoice && !systemBroken) speakSystem(text,seq,opts,zhVoice,false);
-  else playOnline(text,seq,opts,0);
+  var chain={triedOnline:false,triedMandarin:false,triedAlt:false};
+  var hasSystem=speechOK && ((zhVoice && !systemBroken) || altZhVoice);
+  if(onlineInCooldown() && hasSystem){
+    /* 在线刚失败过（多半没网）：这次直接同步用系统语音，
+       在点击手势内调用 iOS 才放行，也不用再等在线超时。 */
+    fallbackSystem(text,seq,opts,chain);
+  }else{
+    /* 所有设备优先在线语音（苹果也一样）：同步 play()，
+       点击时就在用户手势链路内，浏览器才放行。 */
+    chain.triedOnline=true;
+    playOnline(text,seq,opts,0,chain);
+  }
   return true;
 }
 /* “春。春天的春。”——先单字、再用组词锚定，多音字（如长/乐/行）靠组词定音 */
@@ -876,6 +908,7 @@ if(speechOK){
 }
 document.addEventListener("pointerdown",unlockAudio,true);
 document.addEventListener("touchstart",unlockAudio,true);
+window.addEventListener("online",function(){ onlineBrokenUntil=0; updateVoiceUI(); });
 
 /* ===== helpers ===== */
 function $(id){ return document.getElementById(id); }
@@ -1355,7 +1388,7 @@ function renderParent(){
     var got=S.badges.indexOf(b.id)>=0;
     return '<div class="line"><span>'+b.icon+' '+b.name+'（'+b.desc+'）</span><b>'+(got?"已获得":"未获得")+'</b></div>';
   }).join("");
-  $("bankNote").textContent="字库说明：共 "+TOTAL+" 个字。2024 统编版（部编版）小学语文一年级上册识字表 "+UP_COUNT+" 字（会认字）与写字表 100 字（会写字）去重为 "+UP_COUNT+" 字；下册识字表 282 字与写字表 200 字去重为 "+DOWN_COUNT+" 字；上下册重复的 "+OVERLAP_COUNT+" 字只保留一次（生字本里标注来源学期）。星球按顺序排列：先上册 6 颗，再下册 7 颗，每颗约 45 字，上一颗认识满 "+UNLOCK_NEED+" 个字解锁下一颗。拼音为带声调拼音，多音字取一年级常用读音（如「行」读 xíng、「乐」读 lè、「长」读 cháng）。朗读优先使用设备自带的普通话语音（如 iPhone 的「婷婷」）；设备没有普通话语音或系统语音不出声时，会自动改用在线语音（需要联网），在线语音也连不上时听音选字会显示拼音提示。可以在上方「朗读语音」里试听并查看当前朗读方式。学习记录按汉字保存在这台设备的浏览器里，加字库不会清掉已有进度。";
+  $("bankNote").textContent="字库说明：共 "+TOTAL+" 个字。2024 统编版（部编版）小学语文一年级上册识字表 "+UP_COUNT+" 字（会认字）与写字表 100 字（会写字）去重为 "+UP_COUNT+" 字；下册识字表 282 字与写字表 200 字去重为 "+DOWN_COUNT+" 字；上下册重复的 "+OVERLAP_COUNT+" 字只保留一次（生字本里标注来源学期）。星球按顺序排列：先上册 6 颗，再下册 7 颗，每颗约 45 字，上一颗认识满 "+UNLOCK_NEED+" 个字解锁下一颗。拼音为带声调拼音，多音字取一年级常用读音（如「行」读 xíng、「乐」读 lè、「长」读 cháng）。朗读所有设备都优先使用在线语音（需要联网，发音更清晰）；没网或在线语音连不上时，会自动切回设备自带的普通话语音（如 iPhone 的「婷婷」），系统语音也没有时听音选字会显示拼音提示。可以在上方「朗读语音」里试听并查看当前朗读方式。学习记录按汉字保存在这台设备的浏览器里，加字库不会清掉已有进度。";
 }
 
 /* ===== wiring ===== */
@@ -1369,7 +1402,7 @@ $("voiceTestBtn").onclick=function(){
   var ok=speak("你好，陈舒阳。我们一起学汉字。春。春天的春。",{
     onStart:function(){ updateVoiceUI(); },
     onBlocked:function(){ voiceStatusMsg="浏览器拦截了播放，请再点一次试听。"; updateVoiceUI(); },
-    onFail:function(){ voiceStatusMsg="试听失败：系统语音和在线语音都没出声，请检查网络后重试。"; updateVoiceUI(); }
+    onFail:function(){ voiceStatusMsg="试听失败：在线语音和系统语音都没出声，请检查网络后重试。"; updateVoiceUI(); }
   });
   if(!ok) updateVoiceUI();
 };
