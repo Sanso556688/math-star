@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#17264b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="汉字大冒险">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+<title>舒阳的汉字大冒险</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:#0a1230;color:#eef2ff;min-height:100vh;overflow-x:hidden;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 82% 10%,#cfe0ff 50%,transparent 51%),
+      radial-gradient(2px 2px at 64% 32%,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 30% 55%,#ffe9a8 50%,transparent 51%),
+      radial-gradient(2px 2px at 92% 48%,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 6% 72%,#cfe0ff 50%,transparent 51%),
+      radial-gradient(2px 2px at 45% 85%,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 74% 78%,#ffe9a8 50%,transparent 51%),
+      radial-gradient(900px 600px at 85% -10%,#24357a 0%,transparent 60%),
+      radial-gradient(800px 600px at -10% 110%,#3a2a72 0%,transparent 60%),
+      linear-gradient(180deg,#0a1230,#0d1742 55%,#101b4d);
+  }
+  #app{position:relative;z-index:1;max-width:600px;margin:0 auto;padding:16px 16px 40px}
+  button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:none}
+  .screen{display:none}
+  .screen.active{display:block}
+  .hanzi{font-family:"KaiTi","STKaiti","Kaiti SC","PingFang SC",serif}
+
+  /* ---------- home ---------- */
+  .hero{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+  .hero .robot{width:84px;height:84px;flex:0 0 auto;animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @media (prefers-reduced-motion:reduce){.hero .robot{animation:none}}
+  .hero h1{font-size:30px;margin:0;line-height:1.2;letter-spacing:1px}
+  .hero p{margin:6px 0 0;color:#b9c6f5;font-size:15px;line-height:1.5}
+  .progress-wrap{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;margin:14px 0}
+  .progress-wrap .row{display:flex;justify-content:space-between;font-size:14px;color:#cdd8ff;margin-bottom:8px}
+  .progress-wrap .row b{color:#ffd75e;font-size:16px}
+  .bar{height:14px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#37d67a,#ffd75e);transition:width .5s}
+  h2.sec{font-size:18px;margin:20px 0 10px}
+  h2.sec small{color:#93a5e8;font-size:13px;font-weight:400;margin-left:6px}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .mode{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);border-radius:18px;padding:14px 6px 12px;text-align:center;min-height:104px}
+  .mode .ic{font-size:30px;line-height:1.1}
+  .mode .t{font-size:16px;font-weight:700;margin-top:6px}
+  .mode .d{font-size:12px;color:#a9baf2;margin-top:4px;line-height:1.4}
+  .mode.sel{border-color:#ffd75e;background:rgba(255,215,94,.14);box-shadow:0 0 0 1px #ffd75e inset}
+  .planets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .planet{text-align:left;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);border-radius:18px;padding:13px 14px;min-height:86px}
+  .planet .pt{font-size:17px;font-weight:700}
+  .planet .pd{font-size:13px;color:#a9baf2;margin-top:5px;line-height:1.5}
+  .planet .pd .hanzi{font-size:15px;color:#dbe4ff}
+  .planet:not(.locked):active{transform:scale(.98)}
+  .planet.locked{opacity:.55}
+  .planet .lock{float:right;font-size:15px}
+  .home-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .big-btn{background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.16);border-radius:16px;padding:14px 10px;font-size:16px;font-weight:700;min-height:56px}
+  .big-btn .cnt{color:#ffd75e}
+  .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .badge{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 6px;text-align:center}
+  .badge .bi{font-size:28px;filter:grayscale(1);opacity:.45}
+  .badge.got .bi{filter:none;opacity:1}
+  .badge .bt{font-size:13px;font-weight:700;margin-top:5px}
+  .badge .bd{font-size:11px;color:#93a5e8;margin-top:3px;line-height:1.4}
+  .badge.got{border-color:#ffd75e;background:rgba(255,215,94,.1)}
+
+  /* ---------- game ---------- */
+  .topbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .icon-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:12px;min-width:44px;min-height:44px;font-size:18px;padding:6px 10px}
+  .topbar .qno{font-weight:700;font-size:16px}
+  .topbar .spacer{flex:1}
+  .stat-chip{background:rgba(255,255,255,.09);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+  .stat-chip .v{color:#ffd75e}
+  .shields{font-size:17px;letter-spacing:2px;white-space:nowrap}
+  .shields .off{opacity:.25}
+  .arena{position:relative;height:158px;border-radius:20px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(38,58,140,.55),rgba(20,30,80,.65));
+    border:1px solid rgba(255,255,255,.16)}
+  .arena .ground{position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(180deg,#2b3f8f,#1b2966);border-top:2px solid rgba(255,255,255,.25)}
+  .arena .hero-bot{position:absolute;left:14px;bottom:18px;width:92px;height:92px;z-index:2}
+  .arena .hero-bot.shoot{animation:recoil .3s}
+  @keyframes recoil{0%{transform:translateX(0)}40%{transform:translateX(-7px)}100%{transform:translateX(0)}}
+  .monster{position:absolute;bottom:20px;width:86px;height:86px;z-index:2;transition:none}
+  .monster.elite{width:104px;height:104px}
+  .monster.boss{width:122px;height:122px}
+  .monster.hit{animation:mhit .55s forwards}
+  @keyframes mhit{0%{transform:translateX(0) rotate(0);opacity:1}35%{transform:translateX(26px) rotate(9deg)}100%{transform:translateX(90px) translateY(-46px) rotate(38deg);opacity:0}}
+  .monster.shake{animation:mshake .45s}
+  @keyframes mshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}55%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
+  .laser{position:absolute;left:96px;bottom:66px;height:6px;border-radius:3px;z-index:3;opacity:0;
+    background:linear-gradient(90deg,#fff,#ffd75e,#ff8a3d);box-shadow:0 0 14px #ffb03d}
+  .laser.fire{animation:laser .32s ease-out}
+  @keyframes laser{0%{opacity:1;width:0}70%{opacity:1}100%{opacity:0}}
+  .monster-tag{position:absolute;top:10px;right:12px;z-index:3;background:rgba(0,0,0,.4);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+  .monster-tag.elite{color:#ffb03d}.monster-tag.boss{color:#ff7a7a}
+  .timerbar{height:12px;border-radius:7px;background:rgba(255,255,255,.13);overflow:hidden;margin:12px 0 8px}
+  .timerbar>i{display:block;height:100%;background:linear-gradient(90deg,#37d67a,#a8e063);border-radius:7px}
+  .timerbar>i.warn{background:linear-gradient(90deg,#ff8a3d,#ff5252)}
+  .energy-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .energy-row .lab{font-size:13px;color:#b9c6f5;white-space:nowrap}
+  .energybar{flex:1;height:12px;border-radius:7px;background:rgba(255,255,255,.13);overflow:hidden}
+  .energybar>i{display:block;height:100%;background:linear-gradient(90deg,#4da3ff,#b06bff);border-radius:7px;transition:width .35s}
+  #ultBtn{background:linear-gradient(180deg,#ffb03d,#ff7a2f);color:#3a1c00;font-weight:800;border-radius:12px;padding:10px 14px;font-size:15px;min-height:44px}
+  #ultBtn:disabled{opacity:.35}
+  .question{text-align:center;padding:14px 6px 6px;min-height:172px}
+  .question .ask{font-size:17px;color:#cdd8ff;margin-bottom:10px}
+  .big-char{display:inline-block;font-size:96px;line-height:1.15;background:rgba(255,255,255,.08);
+    border:2px solid rgba(255,255,255,.18);border-radius:24px;padding:8px 34px;min-height:132px}
+  .big-char .blank{color:#ffd75e}
+  .speak-btn{display:inline-flex;flex-direction:column;align-items:center;gap:6px;background:rgba(77,163,255,.16);
+    border:2px solid #4da3ff;border-radius:24px;padding:20px 40px;font-size:17px;font-weight:700;min-height:132px;justify-content:center}
+  .speak-btn svg{width:56px;height:56px}
+  .hint-line{margin-top:10px;font-size:16px;color:#ffd75e;min-height:24px}
+  .hint-btn{margin-top:4px;color:#93a5e8;font-size:14px;text-decoration:underline;padding:8px 12px;min-height:40px}
+  .tap-tip{font-size:13px;color:#93a5e8;margin-top:8px}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .opt{background:rgba(255,255,255,.09);border:3px solid rgba(255,255,255,.18);border-radius:20px;
+    min-height:92px;font-size:52px;line-height:1.1;padding:12px 6px;font-weight:700}
+  .opt.py{font-size:34px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:1px}
+  .opt:active{transform:scale(.97)}
+  .opt.right{border-color:#37d67a;background:rgba(55,214,122,.22)}
+  .opt.wrong{border-color:#ff5252;background:rgba(255,82,82,.22)}
+  .opt.dim{opacity:.45}
+  .feedback{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);z-index:20;
+    background:rgba(13,22,64,.96);border:2px solid #ffd75e;border-radius:24px;padding:20px 26px;
+    text-align:center;max-width:min(92vw,420px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+    box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .feedback.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .feedback.bad{border-color:#ff8a8a}
+  .feedback .fb-title{font-size:24px;font-weight:800}
+  .feedback .fb-char{font-size:64px;line-height:1.2}
+  .feedback .fb-py{font-size:22px;color:#ffd75e;font-weight:700}
+  .feedback .fb-word{font-size:20px;margin-top:4px}
+  .feedback .fb-msg{font-size:15px;color:#cdd8ff;margin-top:8px;line-height:1.5}
+  .pause-mask{position:fixed;inset:0;background:rgba(6,10,34,.82);z-index:30;display:none;align-items:center;justify-content:center;padding:20px}
+  .pause-mask.show{display:flex}
+  .pause-card{background:#141f52;border:2px solid rgba(255,255,255,.2);border-radius:24px;padding:26px;text-align:center;max-width:360px;width:100%}
+  .pause-card h3{margin:0 0 8px;font-size:24px}
+  .pause-card p{color:#b9c6f5;margin:0 0 18px;line-height:1.6}
+  .primary-btn{display:block;width:100%;background:linear-gradient(180deg,#ffd75e,#ffb03d);color:#3a2400;
+    font-size:18px;font-weight:800;border-radius:16px;padding:15px;min-height:56px;margin-top:10px}
+  .ghost-btn{display:block;width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+    font-size:16px;font-weight:700;border-radius:16px;padding:13px;min-height:52px;margin-top:10px}
+
+  /* ---------- result / book / parent ---------- */
+  .result{text-align:center;padding-top:18px}
+  .result .stars{font-size:56px;letter-spacing:8px}
+  .result .stars .off{opacity:.22}
+  .result h2{font-size:28px;margin:10px 0 4px}
+  .result .title-name{color:#ffd75e;font-size:20px;font-weight:800}
+  .result .score-line{color:#cdd8ff;font-size:17px;margin:12px 0;line-height:1.7}
+  .result .new-badge{background:rgba(255,215,94,.14);border:1px solid #ffd75e;border-radius:14px;padding:10px;margin:10px 0;font-size:15px}
+  .page-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .page-head h2{font-size:22px;margin:0;flex:1}
+  .book-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .book-item{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px 4px;text-align:center;min-height:104px}
+  .book-item .bc{font-size:44px;line-height:1.15}
+  .book-item .bp{color:#ffd75e;font-size:15px;font-weight:700}
+  .book-item .bw{font-size:14px;color:#cdd8ff;margin-top:2px}
+  .book-item .bn{font-size:11px;color:#ff9a9a;margin-top:3px}
+  .empty{text-align:center;color:#b9c6f5;padding:44px 16px;line-height:1.8;font-size:16px}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .stat-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:14px}
+  .stat-card .sv{font-size:28px;font-weight:800;color:#ffd75e}
+  .stat-card .sl{font-size:13px;color:#a9baf2;margin-top:4px;line-height:1.5}
+  .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;margin-top:14px}
+  .panel h3{margin:0 0 10px;font-size:16px}
+  .panel .line{display:flex;justify-content:space-between;font-size:15px;padding:6px 0;color:#dbe4ff}
+  .panel .line b{color:#ffd75e}
+  .wrong-top{display:flex;flex-wrap:wrap;gap:8px}
+  .wrong-chip{background:rgba(255,82,82,.14);border:1px solid rgba(255,138,138,.5);border-radius:12px;padding:8px 12px;font-size:16px;min-height:44px}
+  .wrong-chip small{color:#ffb3b3}
+  .note{font-size:13px;color:#93a5e8;line-height:1.7;margin-top:14px}
+  .danger-btn{color:#ff9a9a}
+
+  .bank-line{font-size:13px;color:#93a5e8;margin-top:8px;line-height:1.5}
+  .voice-note{background:rgba(255,176,61,.14);border:1px solid rgba(255,176,61,.55);color:#ffe1ae;
+    border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.65;margin:12px 0 0}
+  .voice-line{font-size:15px;color:#dbe4ff;line-height:1.65}
+  .panel .note{margin-top:10px}
+
+  /* ---------- game: one screen, no scroll (iPhone Safari / home-screen) ---------- */
+  body.game-mode{height:100vh;height:100dvh;overflow:hidden;padding-bottom:0}
+  body.game-mode #app{height:100vh;height:100dvh;display:flex;flex-direction:column;
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #screen-game.active{display:flex;flex-direction:column;flex:1;min-height:0}
+  #screen-game .topbar{margin-bottom:6px;gap:6px}
+  #screen-game .icon-btn{min-width:40px;min-height:40px;padding:4px 8px}
+  #screen-game .stat-chip{padding:5px 10px;font-size:13px}
+  #screen-game .shields{font-size:15px}
+  #screen-game .arena{height:clamp(92px,19dvh,150px);flex:0 0 auto;border-radius:16px}
+  #screen-game .arena .ground{height:18px}
+  #screen-game .arena .hero-bot{left:10px;bottom:12px;width:clamp(58px,11dvh,84px);height:clamp(58px,11dvh,84px)}
+  #screen-game .monster{bottom:14px;width:clamp(56px,10.5dvh,80px);height:clamp(56px,10.5dvh,80px)}
+  #screen-game .monster.elite{width:clamp(66px,12dvh,94px);height:clamp(66px,12dvh,94px)}
+  #screen-game .monster.boss{width:clamp(76px,14dvh,110px);height:clamp(76px,14dvh,110px)}
+  #screen-game .laser{left:78px;bottom:48px}
+  #screen-game .monster-tag{top:6px;right:8px;padding:3px 10px;font-size:12px}
+  #screen-game .timerbar{height:9px;margin:8px 0 6px;flex:0 0 auto}
+  #screen-game .energy-row{margin-bottom:0;flex:0 0 auto}
+  #screen-game #ultBtn{min-height:38px;padding:6px 12px;font-size:14px}
+  #screen-game .question{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px 2px}
+  #screen-game .question .ask{font-size:16px;margin-bottom:6px}
+  #screen-game .big-char{font-size:clamp(54px,13dvh,96px);line-height:1.1;padding:4px 26px;min-height:0;border-radius:20px}
+  #screen-game .speak-btn{padding:10px 32px;min-height:0;border-radius:20px;font-size:16px;gap:4px}
+  #screen-game .speak-btn svg{width:42px;height:42px}
+  #screen-game .hint-line{margin-top:6px;min-height:22px;font-size:15px}
+  #screen-game .hint-btn{margin-top:0;min-height:34px;padding:4px 12px}
+  #screen-game .tap-tip{margin-top:5px}
+  #screen-game .options{gap:10px;margin-top:6px;flex:0 0 auto}
+  #screen-game .opt{min-height:clamp(62px,12dvh,96px);font-size:clamp(34px,7dvh,52px);padding:6px;border-radius:18px}
+  #screen-game .opt.py{font-size:clamp(25px,4.6dvh,36px)}
+  @media (max-height:640px){
+    #screen-game .arena{height:clamp(78px,16dvh,110px)}
+    #screen-game .opt{min-height:58px}
+    #screen-game .question .ask{font-size:15px}
+  }
+  @media (max-width:380px){
+    .hero h1{font-size:25px}.big-char{font-size:78px}.opt{font-size:44px;min-height:82px}
+    .mode .t{font-size:15px}.book-grid{grid-template-columns:repeat(3,1fr)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== HOME ===== -->
+  <section id="screen-home" class="screen active">
+    <div class="hero">
+      <div class="robot" id="homeRobot"></div>
+      <div>
+        <h1>陈舒阳的<br>汉字大冒险</h1>
+        <p>一年级上下册生字大作战！<br>先上册，再下册，开炮打怪兽！</p>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="row"><span>已经认识的汉字</span><span><b id="masteredNum">0</b> / <span id="totalNum">610</span> 个</span></div>
+      <div class="bar"><i id="masteredBar" style="width:0%"></i></div>
+      <div class="bank-line" id="bankLine"></div>
+    </div>
+    <div class="voice-note" id="voiceNote" style="display:none"></div>
+
+    <h2 class="sec">1. 选一种玩法</h2>
+    <div class="modes" id="modeRow">
+      <button class="mode" data-mode="listen"><div class="ic">👂</div><div class="t">听音选字</div><div class="d">听读音<br>选汉字</div></button>
+      <button class="mode" data-mode="pinyin"><div class="ic">🔤</div><div class="t">看字选拼音</div><div class="d">看汉字<br>选拼音</div></button>
+      <button class="mode" data-mode="word"><div class="ic">🧩</div><div class="t">组词闯关</div><div class="d">找朋友<br>组词语</div></button>
+    </div>
+
+    <h2 class="sec">2. 点一颗星球开始战斗<small>先上册6颗，再下册7颗 · 每关15题</small></h2>
+    <div class="planets" id="planetGrid"></div>
+
+    <div class="home-btns">
+      <button class="big-btn" id="bookBtn">📖 生字本 <span class="cnt" id="bookCnt"></span></button>
+      <button class="big-btn" id="parentBtn">👨‍👩‍👦 家长报告</button>
+      <button class="big-btn" id="soundBtn">🔊 声音：开</button>
+      <button class="big-btn" id="howBtn">❓ 怎么玩</button>
+    </div>
+
+    <h2 class="sec">我的徽章</h2>
+    <div class="badges" id="badgeGrid"></div>
+    <p class="note">小提示：答错的字会自动收进生字本，练对了就会消失。上一颗星球认识满25个字，就能解锁下一颗星球。</p>
+  </section>
+
+  <!-- ===== GAME ===== -->
+  <section id="screen-game" class="screen">
+    <div class="topbar">
+      <button class="icon-btn" id="pauseBtn" aria-label="暂停">⏸</button>
+      <span class="qno" id="qNo">第1/15题</span>
+      <span class="spacer"></span>
+      <span class="stat-chip">⭐ <span class="v" id="scoreVal">0</span></span>
+      <span class="stat-chip" id="comboChip" style="display:none">🔥连击 <span class="v" id="comboVal">0</span></span>
+      <span class="shields" id="shieldVal"></span>
+    </div>
+    <div class="arena" id="arena">
+      <div class="ground"></div>
+      <div class="hero-bot" id="gameRobot"></div>
+      <div class="laser" id="laser"></div>
+      <div class="monster" id="monster"></div>
+      <div class="monster-tag" id="monsterTag"></div>
+    </div>
+    <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
+    <div class="energy-row">
+      <span class="lab">⚡能量</span>
+      <div class="energybar"><i id="energyFill" style="width:0%"></i></div>
+      <button id="ultBtn" disabled>大招！</button>
+    </div>
+    <div class="question" id="questionBox"></div>
+    <div class="options" id="optionsBox"></div>
+  </section>
+
+  <!-- ===== RESULT ===== -->
+  <section id="screen-result" class="screen">
+    <div class="result">
+      <div class="stars" id="resultStars"></div>
+      <h2 id="resultTitle">太棒了，陈舒阳！</h2>
+      <div class="title-name" id="resultRank"></div>
+      <div class="score-line" id="resultLine"></div>
+      <div id="resultBadges"></div>
+      <button class="primary-btn" id="againBtn">再来一局</button>
+      <button class="ghost-btn" id="resultBookBtn">去生字本复习</button>
+      <button class="ghost-btn" id="resultHomeBtn">回到星球地图</button>
+    </div>
+  </section>
+
+  <!-- ===== BOOK ===== -->
+  <section id="screen-book" class="screen">
+    <div class="page-head">
+      <button class="icon-btn" data-go="home">←</button>
+      <h2>📖 生字本</h2>
+    </div>
+    <p style="color:#b9c6f5;margin:4px 0 0;line-height:1.6">这些字还不太熟，点一点可以听读音。专项练习答对了，字就会从生字本里消失！</p>
+    <button class="primary-btn" id="bookPracticeBtn">开始专项练习</button>
+    <div class="book-grid" id="bookGrid"></div>
+    <div class="empty" id="bookEmpty" style="display:none">🎉 生字本是空的！<br>陈舒阳太厉害了，继续去星球上战斗吧！</div>
+  </section>
+
+  <!-- ===== PARENT ===== -->
+  <section id="screen-parent" class="screen">
+    <div class="page-head">
+      <button class="icon-btn" data-go="home">←</button>
+      <h2>👨‍👩‍👦 家长报告</h2>
+    </div>
+    <div class="stat-grid" id="parentStats"></div>
+    <div class="panel"><h3>三种玩法正确率</h3><div id="parentModes"></div></div>
+    <div class="panel"><h3>最常错的字（点一点听读音）</h3><div class="wrong-top" id="parentWrong"></div></div>
+    <div class="panel"><h3>徽章进度</h3><div id="parentBadges"></div></div>
+    <div class="panel"><h3>🔊 朗读语音</h3>
+      <div class="voice-line" id="voiceInfo">正在加载语音…</div>
+      <button class="ghost-btn" id="voiceTestBtn">▶ 试听语音</button>
+      <p class="note" id="voiceHelp" style="display:none"></p>
+    </div>
+    <p class="note" id="bankNote"></p>
+    <button class="ghost-btn danger-btn" id="resetBtn">清空全部学习记录</button>
+  </section>
+</div>
+
+<div class="feedback" id="feedback"></div>
+<div class="pause-mask" id="pauseMask">
+  <div class="pause-card">
+    <h3 id="pauseTitle">⏸ 休息一下</h3>
+    <p id="pauseText">怪兽也停下来等你啦。<br>准备好了就继续战斗！</p>
+    <button class="primary-btn" id="resumeBtn">继续战斗</button>
+    <button class="ghost-btn" id="quitBtn">回到星球地图</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===== 字库：部编版（统编版）一年级上下册，共610字
+   上册：2024统编修订版识字表280字（会认字）+ 写字表100字（会写字，均为识字表子集）去重=280字，按单元课文先后排列。
+   下册：识字表282字 + 写字表200字去重=410字。上下册重复80字只保留一次（排在上册位置），
+   故下册独有330字接在上册之后，合计610字。学习记录按汉字本身保存，旧进度不受影响。
+   每条：[汉字, 拼音（带声调，多音字取一年级常用读音）, 常用组词, 来源学期（上/下/上下）] */
+const WORDS=[
+["天","tiān","天空","上"],["地","dì","土地","上下"],["人","rén","大人","上"],["你","nǐ","你好","上"],["我","wǒ","我们","上"],["他","tā","他们","上下"],
+["一","yī","一个","上"],["二","èr","二月","上"],["三","sān","三天","上"],["四","sì","四月","上"],["五","wǔ","五星","上"],["上","shàng","上学","上"],
+["下","xià","下雨","上"],["口","kǒu","开口","上"],["耳","ěr","耳朵","上"],["目","mù","目光","上"],["手","shǒu","双手","上"],["足","zú","足球","上下"],
+["站","zhàn","车站","上"],["坐","zuò","坐下","上下"],["日","rì","日子","上"],["月","yuè","月亮","上"],["山","shān","大山","上"],["川","chuān","山川","上"],
+["水","shuǐ","开水","上"],["火","huǒ","火车","上"],["田","tián","田地","上"],["禾","hé","禾田","上"],["六","liù","六月","上"],["七","qī","七个","上下"],
+["八","bā","八月","上"],["九","jiǔ","九月","上"],["十","shí","十月","上"],["爸","bà","爸爸","上下"],["妈","mā","妈妈","上"],["大","dà","大小","上"],
+["马","mǎ","小马","上"],["路","lù","马路","上"],["土","tǔ","土地","上"],["本","běn","书本","上"],["学","xué","学习","上"],["校","xiào","学校","上下"],
+["班","bān","班级","上"],["级","jí","年级","上"],["姓","xìng","姓名","上下"],["名","míng","名字","上"],["王","wáng","国王","上下"],["哥","gē","哥哥","上下"],
+["弟","dì","弟弟","上"],["画","huà","画画","上"],["花","huā","花朵","上下"],["打","dǎ","打球","上下"],["棋","qí","下棋","上"],["积","jī","积木","上"],
+["木","mù","木头","上"],["字","zì","汉字","上下"],["词","cí","词语","上"],["句","jù","句子","上"],["子","zǐ","儿子","上"],["桌","zhuō","桌子","上"],
+["纸","zhǐ","白纸","上"],["读","dú","读书","上"],["书","shū","书包","上"],["鱼","yú","小鱼","上下"],["鸭","yā","鸭子","上"],["乌","wū","乌云","上"],
+["鸦","yā","乌鸦","上"],["午","wǔ","中午","上下"],["星","xīng","星星","上下"],["期","qī","星期","上"],["语","yǔ","语文","上下"],["文","wén","语文","上下"],
+["数","shù","数学","上"],["写","xiě","写字","上"],["会","huì","开会","上下"],["白","bái","白色","上"],["菜","cài","白菜","上"],["西","xī","西瓜","上"],
+["瓜","guā","西瓜","上下"],["果","guǒ","水果","上"],["小","xiǎo","小鸟","上"],["桥","qiáo","小桥","上"],["流","liú","河流","上"],["柳","liǔ","柳树","上"],
+["开","kāi","开心","上"],["雪","xuě","雪花","上下"],["夜","yè","夜晚","上"],["色","sè","颜色","上下"],["美","měi","美丽","上下"],["蓝","lán","蓝天","上"],
+["云","yún","白云","上"],["草","cǎo","小草","上下"],["原","yuán","草原","上"],["冰","bīng","冰块","上下"],["自","zì","自己","上"],["行","xíng","行走","上下"],
+["车","chē","火车","上"],["晚","wǎn","晚上","上下"],["昨","zuó","昨天","上"],["今","jīn","今天","上"],["明","míng","明天","上"],["个","gè","一个","上"],
+["这","zhè","这里","上下"],["去","qù","回去","上"],["年","nián","新年","上"],["秋","qiū","秋天","上下"],["气","qì","天气","上下"],["了","le","好了","上"],
+["树","shù","大树","上下"],["叶","yè","叶子","上下"],["黄","huáng","黄色","上"],["片","piàn","一片","上"],["从","cóng","从前","上"],["来","lái","回来","上"],
+["飞","fēi","飞机","上下"],["江","jiāng","长江","上下"],["南","nán","南方","上"],["可","kě","可以","上"],["采","cǎi","采花","上下"],["莲","lián","莲花","上"],
+["戏","xì","游戏","上"],["间","jiān","中间","上下"],["东","dōng","东方","上"],["北","běi","北方","上下"],["的","de","好的","上"],["家","jiā","大家","上下"],
+["鸡","jī","小鸡","上"],["竹","zhú","竹子","上"],["牙","yá","门牙","上"],["用","yòng","用心","上"],["几","jǐ","几个","上"],["步","bù","跑步","上"],
+["没","méi","没有","上下"],["参","cān","参加","上"],["加","jiā","加法","上下"],["鸟","niǎo","小鸟","上"],["说","shuō","说话","上下"],["是","shì","不是","上"],
+["春","chūn","春天","上下"],["青","qīng","青草","上下"],["蛙","wā","青蛙","上"],["夏","xià","夏天","上"],["着","zhe","看着","上下"],["皮","pí","皮球","上"],
+["就","jiù","就是","上"],["冬","dōng","冬天","上下"],["男","nán","男女","上"],["女","nǚ","女生","上"],["关","guān","关门","上"],["正","zhèng","正好","上"],
+["反","fǎn","正反","上"],["先","xiān","先后","上"],["后","hòu","后面","上"],["内","nèi","内里","上"],["外","wài","外面","上下"],["对","duì","对面","上"],
+["歌","gē","歌声","上"],["雨","yǔ","下雨","上"],["风","fēng","大风","上下"],["虫","chóng","虫子","上"],["清","qīng","清水","上下"],["绿","lǜ","绿色","上"],
+["桃","táo","桃子","上"],["红","hóng","红色","上下"],["力","lì","力气","上"],["尖","jiān","尖角","上下"],["尘","chén","尘土","上"],["众","zhòng","众人","上"],
+["双","shuāng","双手","上下"],["林","lín","树林","上"],["森","sēn","森林","上"],["不","bù","不是","上"],["条","tiáo","一条","上下"],["心","xīn","开心","上"],
+["金","jīn","金色","上下"],["包","bāo","书包","上下"],["尺","chǐ","尺子","上"],["作","zuò","作业","上"],["业","yè","作业","上"],["笔","bǐ","铅笔","上"],
+["刀","dāo","小刀","上"],["宝","bǎo","宝贝","上"],["贝","bèi","宝贝","上"],["少","shǎo","多少","上"],["课","kè","上课","上"],["早","zǎo","早上","上"],
+["升","shēng","上升","上"],["国","guó","中国","上下"],["旗","qí","国旗","上"],["中","zhōng","中国","上"],["们","men","我们","上"],["声","shēng","声音","上下"],
+["起","qǐ","起床","上"],["多","duō","多少","上"],["么","me","什么","上下"],["向","xiàng","方向","上"],["立","lì","立正","上"],["老","lǎo","老师","上"],
+["师","shī","老师","上"],["工","gōng","工厂","上"],["厂","chǎng","工厂","上"],["医","yī","医生","上下"],["院","yuàn","医院","上"],["生","shēng","生日","上下"],
+["门","mén","大门","上下"],["卫","wèi","卫生","上"],["船","chuán","小船","上"],["弯","wān","弯腰","上"],["儿","ér","儿子","上"],["两","liǎng","两个","上"],
+["头","tóu","木头","上"],["在","zài","在家","上"],["里","lǐ","家里","上"],["看","kàn","看见","上下"],["见","jiàn","看见","上"],["闪","shǎn","闪亮","上"],
+["影","yǐng","影子","上"],["前","qián","前面","上下"],["常","cháng","常常","上下"],["黑","hēi","黑色","上"],["狗","gǒu","小狗","上"],["左","zuǒ","左边","上下"],
+["右","yòu","右边","上下"],["它","tā","它们","上"],["好","hǎo","你好","上"],["朋","péng","朋友","上"],["友","yǒu","朋友","上"],["件","jiàn","一件","上"],
+["有","yǒu","没有","上"],["和","hé","和好","上"],["做","zuò","做事","上"],["也","yě","也是","上下"],["办","bàn","办法","上下"],["到","dào","到达","上下"],
+["又","yòu","又是","上"],["才","cái","人才","上"],["能","néng","能干","上"],["爷","yé","爷爷","上"],["奶","nǎi","奶奶","上"],["叔","shū","叔叔","上"],
+["姐","jiě","姐姐","上下"],["妹","mèi","妹妹","上"],["比","bǐ","对比","上"],["尾","wěi","尾巴","上"],["巴","bā","尾巴","上"],["谁","shuí","是谁","上"],
+["长","cháng","长短","上"],["短","duǎn","长短","上"],["把","bǎ","一把","上"],["伞","sǎn","雨伞","上"],["兔","tù","兔子","上"],["最","zuì","最好","上"],
+["公","gōng","公鸡","上"],["喝","hē","喝水","上"],["只","zhī","一只","上"],["处","chù","到处","上"],["找","zhǎo","找到","上下"],["许","xǔ","许多","上下"],
+["石","shí","石头","上"],["出","chū","出去","上"],["法","fǎ","办法","上"],["放","fàng","放下","上下"],["进","jìn","进来","上下"],["高","gāo","高兴","上下"],
+["点","diǎn","一点","上下"],["彩","cǎi","彩色","上"],["半","bàn","一半","上"],["空","kōng","天空","上下"],["问","wèn","请问","上"],["回","huí","回家","上"],
+["答","dá","回答","上"],["方","fāng","方向","上下"],["久","jiǔ","很久","上"],["更","gèng","更好","上"],["牛","niú","小牛","上"],["羊","yáng","小羊","上下"],
+["爪","zhuǎ","爪子","上"],["元","yuán","元旦","上下"],["拼","pīn","拼音","上"],["音","yīn","音乐","上下"],["霜","shuāng","冰霜","下"],["吹","chuī","吹风","下"],
+["落","luò","落叶","下"],["降","jiàng","降落","下"],["飘","piāo","飘落","下"],["游","yóu","游泳","下"],["池","chí","水池","下"],["入","rù","入口","下"],
+["氏","shì","姓氏","下"],["李","lǐ","李子","下"],["张","zhāng","张开","下"],["什","shén","什么","下"],["古","gǔ","古代","下"],["吴","wú","姓吴","下"],
+["赵","zhào","姓赵","下"],["钱","qián","钱币","下"],["孙","sūn","孙子","下"],["周","zhōu","周围","下"],["官","guān","做官","下"],["晴","qíng","晴天","下"],
+["眼","yǎn","眼睛","下"],["睛","jīng","眼睛","下"],["保","bǎo","保护","下"],["护","hù","爱护","下"],["情","qíng","心情","下"],["害","hài","害怕","下"],
+["请","qǐng","请问","下"],["事","shì","事情","下"],["让","ràng","让路","下"],["病","bìng","生病","下"],["相","xiāng","相信","下"],["遇","yù","相遇","下"],
+["喜","xǐ","喜欢","下"],["欢","huān","欢乐","下"],["时","shí","时间","下"],["怕","pà","害怕","下"],["动","dòng","运动","下"],["言","yán","发言","下"],
+["互","hù","互相","下"],["万","wàn","千万","下"],["令","lìng","命令","下"],["吃","chī","吃饭","下"],["叫","jiào","叫声","下"],["纯","chún","纯净","下"],
+["主","zhǔ","主人","下"],["净","jìng","干净","下"],["阴","yīn","阴天","下"],["雷","léi","雷雨","下"],["住","zhù","住下","下"],["电","diàn","电灯","下"],
+["阵","zhèn","一阵","下"],["以","yǐ","以后","下"],["冻","dòng","冻住","下"],["夹","jiā","夹住","下"],["走","zǒu","走路","下"],["忘","wàng","忘记","下"],
+["井","jǐng","水井","下"],["京","jīng","北京","下"],["村","cūn","村庄","下"],["毛","máo","毛发","下"],["广","guǎng","广大","下"],["过","guò","过年","下"],
+["席","xí","主席","下"],["乡","xiāng","家乡","下"],["各","gè","各种","下"],["亲","qīn","亲人","下"],["种","zhǒng","种子","下"],["战","zhàn","战士","下"],
+["士","shì","战士","下"],["样","yàng","样子","下"],["想","xiǎng","想念","下"],["伙","huǒ","伙伴","下"],["念","niàn","想念","下"],["伴","bàn","伙伴","下"],
+["告","gào","告诉","下"],["诉","sù","告诉","下"],["太","tài","太阳","下"],["座","zuò","座位","下"],["阳","yáng","太阳","下"],["场","chǎng","操场","下"],
+["非","fēi","非常","下"],["壮","zhuàng","强壮","下"],["观","guān","观看","下"],["因","yīn","因为","下"],["思","sī","思考","下"],["床","chuáng","床头","下"],
+["为","wèi","因为","下"],["疑","yí","疑问","下"],["举","jǔ","举手","下"],["望","wàng","希望","下"],["低","dī","低头","下"],["河","hé","小河","下"],
+["胆","dǎn","胆小","下"],["敢","gǎn","勇敢","下"],["勇","yǒng","勇敢","下"],["讲","jiǎng","讲话","下"],["听","tīng","听见","下"],["窗","chuāng","窗户","下"],
+["乱","luàn","乱跑","下"],["拉","lā","拉手","下"],["单","dān","单独","下"],["居","jū","居住","下"],["再","zài","再见","下"],["端","duān","端正","下"],
+["招","zhāo","招手","下"],["粽","zòng","粽子","下"],["呼","hū","呼叫","下"],["节","jié","节日","下"],["总","zǒng","总是","下"],["快","kuài","快乐","下"],
+["煮","zhǔ","煮饭","下"],["乐","lè","快乐","下"],["盼","pàn","盼望","下"],["玩","wán","玩耍","下"],["米","mǐ","大米","下"],["枣","zǎo","红枣","下"],
+["很","hěn","很好","下"],["甜","tián","甜美","下"],["当","dāng","当然","下"],["分","fēn","分开","下"],["鲜","xiān","新鲜","下"],["肉","ròu","肉片","下"],
+["册","cè","一册","下"],["支","zhī","一支","下"],["视","shì","电视","下"],["部","bù","全部","下"],["机","jī","飞机","下"],["裤","kù","裤子","下"],
+["被","bèi","被子","下"],["物","wù","动物","下"],["光","guāng","阳光","下"],["捉","zhuō","捉虫","下"],["迷","mí","迷路","下"],["藏","cáng","躲藏","下"],
+["故","gù","故乡","下"],["造","zào","造句","下"],["蚂","mǎ","蚂蚁","下"],["蚁","yǐ","蚂蚁","下"],["运","yùn","运动","下"],["食","shí","食物","下"],
+["粮","liáng","粮食","下"],["房","fáng","房子","下"],["结","jié","结果","下"],["网","wǎng","上网","下"],["圆","yuán","圆圈","下"],["笑","xiào","笑脸","下"],
+["严","yán","严寒","下"],["寒","hán","寒冷","下"],["酷","kù","酷暑","下"],["暑","shǔ","暑假","下"],["暖","nuǎn","温暖","下"],["晨","chén","早晨","下"],
+["细","xì","细心","下"],["朝","zhāo","朝阳","下"],["霞","xiá","晚霞","下"],["真","zhēn","真正","下"],["夕","xī","夕阳","下"],["杨","yáng","杨树","下"],
+["豆","dòu","豆子","下"],["香","xiāng","香甜","下"],["操","cāo","操场","下"],["那","nà","那里","下"],["拔","bá","拔河","下"],["拍","pāi","拍手","下"],
+["跑","pǎo","跑步","下"],["踢","tī","踢球","下"],["玲","líng","玲珑","下"],["闹","nào","热闹","下"],["兴","xìng","高兴","下"],["丢","diū","丢失","下"],
+["千","qiān","一千","下"],["沙","shā","沙子","下"],["成","chéng","成功","下"],["身","shēn","身体","下"],["体","tǐ","体育","下"],["之","zhī","之后","下"],
+["初","chū","当初","下"],["习","xí","学习","下"],["教","jiào","教育","下"],["道","dào","道路","下"],["专","zhuān","专心","下"],["幼","yòu","幼小","下"],
+["玉","yù","玉米","下"],["知","zhī","知道","下"],["义","yì","正义","下"],["饭","fàn","米饭","下"],["凉","liáng","凉快","下"],["饱","bǎo","吃饱","下"],
+["茶","chá","茶水","下"],["泡","pào","泡泡","下"],["轻","qīng","轻轻","下"],["袍","páo","长袍","下"],["鞭","biān","鞭炮","下"],["炮","pào","鞭炮","下"],
+["诗","shī","古诗","下"],["首","shǒu","首先","下"],["偷","tōu","小偷","下"],["浮","fú","浮起","下"],["萍","píng","浮萍","下"],["泉","quán","泉水","下"],
+["惜","xī","爱惜","下"],["照","zhào","照亮","下"],["柔","róu","柔软","下"],["荷","hé","荷花","下"],["露","lù","露水","下"],["角","jiǎo","牛角","下"],
+["浪","làng","浪花","下"],["迈","mài","迈步","下"],["近","jìn","近处","下"],["悄","qiāo","悄悄","下"],["泪","lèi","眼泪","下"],["次","cì","一次","下"],
+["远","yuǎn","远方","下"],["壳","ké","贝壳","下"],["虾","xiā","大虾","下"],["装","zhuāng","装满","下"],["像","xiàng","好像","下"],["淘","táo","淘气","下"],
+["珠","zhū","珍珠","下"],["摇","yáo","摇手","下"],["无","wú","无声","下"],["篮","lán","篮子","下"],["晶","jīng","水晶","下"],["停","tíng","停下","下"],
+["爱","ài","爱心","下"],["坪","píng","草坪","下"],["展","zhǎn","展开","下"],["透","tòu","透明","下"],["翅","chì","翅膀","下"],["亮","liàng","明亮","下"],
+["膀","bǎng","翅膀","下"],["朵","duǒ","花朵","下"],["腰","yāo","弯腰","下"],["台","tái","讲台","下"],["沉","chén","沉下","下"],["忙","máng","帮忙","下"],
+["呢","ne","你呢","下"],["面","miàn","面条","下"],["闷","mēn","闷热","下"],["消","xiāo","消息","下"],["息","xī","休息","下"],["直","zhí","一直","下"],
+["棍","gùn","木棍","下"],["呀","ya","好呀","下"],["汤","tāng","汤水","下"],["边","biān","旁边","下"],["蚊","wén","蚊子","下"],["扇","shàn","扇子","下"],
+["椅","yǐ","椅子","下"],["吗","ma","好吗","下"],["牵","qiān","牵手","下"],["吧","ba","好吧","下"],["织","zhī","织布","下"],["斗","dòu","战斗","下"],
+["具","jù","文具","下"],["铅","qiān","铅笔","下"],["新","xīn","新年","下"],["平","píng","平安","下"],["盒","hé","盒子","下"],["些","xiē","一些","下"],
+["此","cǐ","此处","下"],["仔","zǐ","仔细","下"],["检","jiǎn","检查","下"],["查","chá","检查","下"],["哪","nǎ","哪里","下"],["钟","zhōng","闹钟","下"],
+["所","suǒ","所以","下"],["丁","dīng","园丁","下"],["洗","xǐ","洗手","下"],["共","gòng","共同","下"],["已","yǐ","已经","下"],["经","jīng","经过","下"],
+["连","lián","连忙","下"],["迟","chí","迟到","下"],["虎","hǔ","老虎","下"],["要","yào","想要","下"],["熊","xióng","熊猫","下"],["注","zhù","注意","下"],
+["百","bǎi","一百","下"],["意","yì","注意","下"],["遍","biàn","一遍","下"],["还","hái","还有","下"],["舌","shé","舌头","下"],["鬼","guǐ","鬼脸","下"],
+["脸","liǎn","笑脸","下"],["块","kuài","一块","下"],["准","zhǔn","准备","下"],["第","dì","第一","下"],["猴","hóu","猴子","下"],["捧","pěng","捧着","下"],
+["往","wǎng","来往","下"],["扔","rēng","扔掉","下"],["摘","zhāi","摘花","下"],["掰","bāi","掰开","下"],["扛","káng","扛着","下"],["满","mǎn","满意","下"],
+["抱","bào","拥抱","下"],["蹦","bèng","蹦跳","下"],["棉","mián","棉花","下"],["别","bié","别人","下"],["娘","niáng","姑娘","下"],["干","gàn","干活","下"],
+["治","zhì","治病","下"],["燕","yàn","燕子","下"],["奇","qí","奇怪","下"],["然","rán","然后","下"],["吓","xià","吓人","下"],["颗","kē","一颗","下"],
+["碧","bì","碧绿","下"],["咕","gū","咕咚","下"],["跟","gēn","跟着","下"],["咚","dōng","咕咚","下"],["熟","shú","熟了","下"],["掉","diào","掉下","下"],
+["象","xiàng","大象","下"],["鹿","lù","小鹿","下"],["都","dōu","都是","下"],["逃","táo","逃跑","下"],["命","mìng","生命","下"],["壁","bì","墙壁","下"],
+["借","jiè","借书","下"],["爬","pá","爬山","下"],["蛇","shé","小蛇","下"],["断","duàn","断开","下"],["难","nán","困难","下"],["您","nín","您好","下"],
+["挣","zhèng","挣脱","下"],["拨","bō","拨开","下"],["甩","shuǎi","甩开","下"],["赶","gǎn","赶快","下"],
+];
+
+
+var TOTAL = WORDS.length;
+var UP_COUNT = 280;                  /* 上册字数（识字表280+写字表100去重） */
+var DOWN_COUNT = 410;                /* 下册字数（识字表282+写字表200去重，含与上册重复的80字） */
+var OVERLAP_COUNT = 80;
+var UNLOCK_NEED = 25;                /* 上一星球认识满25字解锁下一颗 */
+var QUESTIONS = 15, TIME_LIMIT = 30000;
+var byChar = {};
+WORDS.forEach(function(w,i){ byChar[w[0]] = {c:w[0], py:w[1], word:w[2], src:w[3], idx:i}; });
+/* 星球：先上册6颗，再下册7颗，每颗约43-47字，均衡分配避免末颗太小解锁不了 */
+function makeRanges(start,count,planets){
+  var out=[], base=Math.floor(count/planets), extra=count%planets, pos=start;
+  for(var i=0;i<planets;i++){ var n=base+(i<extra?1:0); out.push([pos,pos+n]); pos+=n; }
+  return out;
+}
+var PLANET_RANGES = makeRanges(0,UP_COUNT,6).concat(makeRanges(UP_COUNT,TOTAL-UP_COUNT,7));
+var BATCH_COUNT = PLANET_RANGES.length;
+function batchOf(idx){
+  for(var b=0;b<BATCH_COUNT;b++) if(idx>=PLANET_RANGES[b][0] && idx<PLANET_RANGES[b][1]) return b;
+  return BATCH_COUNT-1;
+}
+function batchChars(b){
+  var out=[]; for(var i=PLANET_RANGES[b][0];i<PLANET_RANGES[b][1];i++) out.push(WORDS[i][0]); return out;
+}
+function planetTerm(b){ return b<6 ? "上册" : "下册"; }
+var PLANET_NAMES = ["上册·起步星球","上册·拼音星球","上册·彩虹星球","上册·森林星球","上册·海洋星球","上册·云朵星球",
+  "下册·星光星球","下册·月亮星球","下册·太阳星球","下册·银河星球","下册·彗星星球","下册·宇宙星球","下册·王者星球"];
+var MODE_NAMES = {listen:"听音选字", pinyin:"看字选拼音", word:"组词闯关"};
+var SHAPE_GROUPS = ["天大太人入八","日目白自田","月用","山出","水小少","火大","木本","禾木","六八","九几","十千干","妈吗马","马鸟乌","土士","本木","学字","班王","级红纸","名多","弟第","画","棋其","积和","词句","桌","纸红级","鸭","乌鸟马","鸦牙","期其","写","白日目自","菜采","西四","小少","桥","开关闭","蓝篮","云去","自白目","车东","昨作","今令","明日月","去云","了子","从人","来米","可河","莲连","东车","的白","竹","牙","用月","几九","步","鸟乌马","蛙","夏","皮","男田力","关开","正止","先牛","内","对","歌哥","雨雪","绿","桃","力男","尘小土","林森","森林","心","尺","作昨","业","笔","刀力","贝见","少小","课","早草","升","旗","中","们门","起走","多名","向","立","老","师","工","厂广","院","卫","船","弯","儿","两","头","在","里","闪门","见贝","影","黑","狗","它","好女","朋月","友","件牛","有","和","做","又","才","能","爷","奶","叔","妹","比","尾","巴把爸","谁","长","短","把巴爸","伞","兔","最","公","喝","只","处","石","出山","法","彩","半","问间门","回","答","久","更","牛午","爪瓜","拼","青清晴情请睛","他她它地","吗妈马","吧把爸","拍打抱拉拔找","跑跳踢路","池地他也","忘忙想念","看看见着","坐座","进近","远运","还这过","话语说讲读","听呼叫吃唱","字学写","红江空","间问闻","高亮京","午牛","人入八","大太天","日目白自","生牛午","王玉主","方万","左在","右有","春看","冬各","雪云电","花草茶","飞风","姓生","什件","双又","国园圆","气汽","时对","动云","吃叫","江红","住往","没河","会云","走足","北比","门问间","过还这","各冬","种和","伙伙伴","太犬","阳阴","校找","金全","秋和","因回","为力","河可","也他","哥歌","单里","居房","招拍","呼叫","快块","乐东","玩元","很跟","当雪","音意","行往","许语","前剪","光当","故做","色包","外处","晚免","笑答","叶十","真直","那哪","着看","到倒","高兴","千干","成城","凉京","语五","打灯","足走","声生","近斤","远园","采菜","无天","树对","爱受","尖小","亮高","台合","放方","鱼角","美羊","直真","边力","加力","文这","找我","办力","包色","丁下","坐土","要西","点占","块快","往住","进井","空穴","医区","七十","星生","跟很","家字","羊美","象像","都者","条冬","爬爪","姐妹","您你","草早","霜雪","吹口","落草","降院","飘票","游方","入人","氏民","李子","张长","古十","吴口","赵走","钱线","孙子","周同","官宫","眼根","保护","害家","事情","请清","让上","病丙","相想","遇过","喜口","欢欠","怕白","言信","互五","令今","万方","纯屯","净争","阴月","雷雨","电申","阵车","冰水","冻东","夹来","忘亡","井开","村树","叫口","毛手","席度","乡多","亲新","战站","士土","念今","告诉","京高","广厂","座坐","场扬","非常","壮士","观看","思田","床广","疑飞","举兴","望月","低底","胆月","敢取","勇男","讲井","窗空","乱舌","拉立","样子","再在","端立","粽子","节草","总心","煮者","盼分","米来","枣束","甜舌","分刀","鲜羊","肉内","册月","支文","视见","部陪","机几","裤库","被皮","物勿","捉足","迷米","藏草","造告","蚂马","蚁义","运云","食良","粮食","房户","结吉","网冈","圆员","严厂","寒家","酷告","暑者","暖爱","晨辰","细田","朝月","霞雨","夕多","杨扬","香禾","操品","拔发","跑包","踢易","玲令","闹市","丢去","沙少","身体","之乏","初衣","习羽","教孝","道首","专车","幼力","玉王","知口","义父","饭反","饱包","茶草","泡包","轻经","袍包","鞭便","炮包","诗寺","首道","偷俞","浮孚","萍平","泉水","惜昔","照昭","柔矛","荷何","露路","角用","浪良","迈万","悄肖","泪目","次欠","壳几","虾下","装壮","像象","淘陶","珠朱","摇遥","篮蓝","晶日","停亭","坪平","展尸","透秀","翅支","膀旁","朵几","腰要","沉冗","忙亡","呢尼","面而","闷门","消肖","息自","棍昆","豆口","汤扬","蚊文","扇户","椅奇","牵牛","织只","斗头","具真","铅沿","新亲","平干","盒合","些此","此比","仔子","检佥","查旦","哪那","所户","钟中","元无","洗先","共六","已己","经圣","连车","迟尺","虎户","熊能","注意","遍扁","百白","舌古","鬼儿","脸佥","准淮","第弟","猴侯","捧奉","扔乃","摘商","掰分","扛工","满意","瓜爪","抱包","蹦崩","棉帛","娘良","治台","燕廿","别力","干于","然犬","奇可","颗果","碧石","咕古","咚冬","熟孰","掉卓","吓下","鹿比","逃兆","命令","壁辟","借昔","蛇它","断斤","难又","挣争","拨发","甩用","赶干"];
+var shapeMap = {};
+SHAPE_GROUPS.forEach(function(g){ for(var i=0;i<g.length;i++){ (shapeMap[g[i]] = shapeMap[g[i]]||[]); for(var j=0;j<g.length;j++) if(i!==j && shapeMap[g[i]].indexOf(g[j])<0) shapeMap[g[i]].push(g[j]); } });
+var COMBINABLE = ("一二三四五六七八九十百千万个只条张把件双对些名位种样次回遍阵年月日时分秒期今明昨晚早午夜们了是不有和也就都还很被让给跟向从到在于之其这那哪谁什怎可没就天人地目耳站川禾妈弟画棋积词句桌纸读鸭乌鸦写白菜果桥流柳夜蓝原自车黄片南莲戏东鸡竹牙步参鸟蛙夏皮男正反先后内对歌虫绿桃尘众林森尺作业笔刀宝贝课升旗起多老师工厂院卫船弯儿两里闪影黑狗它朋友有做能爷奶叔妹比尾巴长短伞兔最公石法彩半问回久牛爪拼"+"大小人天上下日月山水火木土金子女子手口目耳心力气风雨云电花草树鸟鱼马牛羊狗猫王玉石田禾米面茶饭书字画歌舞笑哭好坏多少长短高低新老红白黑黄蓝绿春夏秋冬东南西北前后左右里外中内开关闭明暗冷热快慢轻重远近来去出入生死男女父母哥哥姐姐弟弟妹妹老师学生朋友家国门车船飞机路桥城市乡村").split("");
+var ALT_READINGS = {"一":["yí","yì"],"不":["bú"],"了":["liǎo"],"的":["dí","dì"],"哪":["na","né"],"谁":["shéi"],"尾":["yǐ"],"爪":["zhǎo"],"喝":["hè"],"处":["chǔ"],"更":["gēng"],"答":["dā"],"参":["shēn","cēn"],"长":["zhǎng"],"数":["shǔ","shuò"],"只":["zhǐ"],"少":["shào"],"地":["de"],"和":["hè","huó","huò"],"几":["jī"],"叶":["xié"],"正":["zhēng"],"中":["zhòng"],"大":["dài"],"见":["xiàn"],"王":["wàng"],"上":["shǎng"],"子":["zi"],"头":["tou"],"看":["kān"],"都":["dū"],"行":["háng"],"乐":["yuè"],"着":["zháo","zhāo"],"还":["huán"],"为":["wéi"],"种":["zhòng"],"教":["jiāo"],"朝":["cháo"],"壳":["qiào"],"斗":["dǒu"],"干":["gān"],"难":["nàn"],"空":["kòng"],"兴":["xīng"],"间":["jiàn"],"没":["mò"],"会":["kuài"],"当":["dàng"],"扇":["shān"],"闷":["mèn"],"悄":["qiǎo"],"仔":["zǎi"],"夹":["jiá"],"角":["jué"],"藏":["zàng"],"结":["jiē"],"鲜":["xiǎn"],"吓":["hè"],"降":["xiáng"],"落":["là","lào"],"地":["de"],"分":["fèn"],"要":["yāo"],"燕":["yān"],"相":["xiàng"],"长":["cháng","zhǎng"],"得":["dé","děi"],"觉":["jiào"],"只":["zhī"],"重":["zhòng","chóng"],"好":["hào"],"少":["shào"],"假":["jià"],"奔":["bèn"],"发":["fà"],"圈":["juàn"],"撒":["sā"],"扎":["zā","zhá"],"挑":["tiǎo"],"散":["sǎn"],"薄":["báo"],"盛":["chéng"],"弹":["dàn"],"调":["diào"],"度":["duó"],"恶":["è"],"冠":["guàn"],"划":["huà"],"混":["hún"],"劲":["jìng"],"卷":["juǎn"],"模":["mú"],"宁":["nìng"],"喷":["pèn"],"迫":["pǎi"],"铺":["pū"],"曲":["qū"],"舍":["shè"],"数":["shǔ","shuò"],"似":["shì"],"宿":["xiǔ"],"拓":["tà"],"载":["zǎi"],"正":["zhēng"],"转":["zhuàn"],"曾":["zēng"],"挣":["zhēng"]};
+
+/* ===== state ===== */
+var LS_KEY = "shuyang-hanzi-v1";
+function defaultState(){
+  return { mastered:[], book:{}, wrongCounts:{}, modeStats:{listen:{a:0,c:0},pinyin:{a:0,c:0},word:{a:0,c:0}},
+    daily:{}, streak:0, lastDay:"", badges:[], hadBook:false, soundOn:true, mode:"listen", totalAnswered:0, totalCorrect:0 };
+}
+var S = defaultState();
+try{
+  var raw = localStorage.getItem(LS_KEY);
+  if(raw){ var parsed = JSON.parse(raw); for(var k in S) if(parsed[k]!==undefined) S[k]=parsed[k]; }
+}catch(e){}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function touchDay(){
+  var t=todayStr();
+  if(S.lastDay!==t){
+    var y=new Date(); y.setDate(y.getDate()-1);
+    var ys=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate();
+    S.streak = (S.lastDay===ys) ? S.streak+1 : 1;
+    S.lastDay=t;
+  }
+  if(!S.daily[t]) S.daily[t]={a:0,c:0};
+  return S.daily[t];
+}
+var BADGES = [
+  {id:"perfect", icon:"🏆", name:"满分小英雄", desc:"一局15题全对"},
+  {id:"combo5", icon:"🔥", name:"连击高手", desc:"连对5题"},
+  {id:"m50", icon:"🌟", name:"认识50字", desc:"掌握50个汉字"},
+  {id:"m100", icon:"💎", name:"认识100字", desc:"掌握100个汉字"},
+  {id:"book0", icon:"📖", name:"生字本清零", desc:"把生字本练空"},
+  {id:"streak3", icon:"📅", name:"坚持3天", desc:"连续学习3天"}
+];
+var newBadgesThisGame = [];
+function award(id){
+  if(S.badges.indexOf(id)>=0) return;
+  S.badges.push(id);
+  var b=BADGES.filter(function(x){return x.id===id;})[0];
+  if(b) newBadgesThisGame.push(b);
+  save();
+}
+function checkBadges(){
+  if(S.mastered.length>=50) award("m50");
+  if(S.mastered.length>=100) award("m100");
+  if(S.streak>=3) award("streak3");
+  if(S.hadBook && Object.keys(S.book).length===0 && S.totalAnswered>0) award("book0");
+}
+
+/* ===== audio: WebAudio effects + speech ===== */
+var AC=null;
+function beep(freq,dur,type,delay,vol){
+  if(!S.soundOn) return;
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    var t=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.16,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+function sfx(name){
+  if(name==="shoot"){ beep(880,.12,"square",0,.07); beep(1320,.14,"square",.05,.06); }
+  else if(name==="right"){ [523,659,784].forEach(function(f,i){beep(f,.18,"sine",i*.09,.15);}); }
+  else if(name==="wrong"){ beep(220,.3,"sawtooth",0,.08); beep(174,.35,"sawtooth",.12,.08); }
+  else if(name==="ult"){ [392,523,659,784,1046].forEach(function(f,i){beep(f,.22,"triangle",i*.08,.16);}); }
+  else if(name==="win"){ [523,659,784,1046,784,1046].forEach(function(f,i){beep(f,.26,"sine",i*.14,.16);}); }
+  else if(name==="click"){ beep(660,.07,"sine",0,.08); }
+}
+/* 语音选择：必须显式挑普通话语音。只取“第一个 zh 语音”会在 iPhone 上选到
+   粤语（zh-HK）或台湾腔（zh-TW），听起来就不像标准普通话；不指定 voice 时
+   系统还可能用默认英文语音硬读汉字。所以按 zh-CN 优先打分挑选，
+   实在没有中文语音就宁可不读、改显拼音提示，也不乱读。 */
+var zhVoice=null, speechOK = ("speechSynthesis" in window), voicesLoaded=false;
+function voiceScore(v){
+  var lang=(v.lang||"").toLowerCase().replace(/_/g,"-");
+  var name=(v.name||"").toLowerCase();
+  var knownMandarin=/tingting|婷婷|huihui|yaoyao|kangkang|xiaoxiao|yunyang|xiaoyi/.test(name);
+  if(lang.indexOf("zh")!==0 && !knownMandarin) return -1;   /* 非中文语音一律不用 */
+  var score=0;
+  if(lang==="zh-cn") score+=100;                            /* 普通话（简体）最优先 */
+  else if(lang.indexOf("zh-cn")===0) score+=90;
+  else if(lang==="zh") score+=60;
+  else if(lang.indexOf("zh")===0) score+=20;                /* zh-TW / zh-HK 等靠后兜底 */
+  if(/tingting|婷婷/.test(name)) score+=50;                  /* iOS 普通话语音 */
+  else if(knownMandarin) score+=30;
+  if(/sin-ji|sinji|善怡|cantonese|粤/.test(name)) score-=10; /* 粤语语音排在所有中文语音最后 */
+  if(v.localService) score+=2;
+  return score;
+}
+function pickVoice(){
+  if(!speechOK){ updateVoiceUI(); return; }
+  try{
+    var vs=window.speechSynthesis.getVoices()||[];
+    if(vs.length) voicesLoaded=true;
+    var best=null, bestScore=-1;
+    vs.forEach(function(v){
+      var s=voiceScore(v);
+      if(s>bestScore){ bestScore=s; best=v; }
+    });
+    zhVoice = bestScore>=0 ? best : null;
+  }catch(e){}
+  updateVoiceUI();
+}
+function voiceHelpText(){
+  return "请家长下载中文（普通话）语音：iPhone 打开「设置 → 辅助功能 → 朗读内容 → 声音 → 中文」，"
+    +"选「婷婷」下载（需要联网，下载一次即可），下好后重新打开这个页面，朗读就会变成标准普通话。"
+    +"在下载好之前，听音选字会自动显示拼音提示，不会用英文语音乱读。";
+}
+function updateVoiceUI(){
+  var note=$("voiceNote"), info=$("voiceInfo"), help=$("voiceHelp");
+  if(!note && !info) return;
+  var isMandarin = zhVoice && (zhVoice.lang||"").toLowerCase().replace(/_/g,"-").indexOf("zh-cn")===0;
+  if(note){
+    if(!speechOK){
+      note.style.display="";
+      note.textContent="⚠️ 这台设备不支持语音朗读，听音选字会改用拼音提示。换一台设备或用 Safari 打开就能听读音啦。";
+    }else if(voicesLoaded && !zhVoice){
+      note.style.display="";
+      note.textContent="⚠️ 没找到中文朗读语音，听音选字先改用拼音提示。"+voiceHelpText();
+    }else{
+      note.style.display="none";
+    }
+  }
+  if(info){
+    if(!speechOK) info.textContent="这台设备不支持语音朗读（speechSynthesis），题目会显示拼音提示。";
+    else if(zhVoice) info.textContent="当前语音："+zhVoice.name+"（"+zhVoice.lang+"）"
+      +(isMandarin ? "，是普通话语音。" : "。这不是大陆普通话语音，读音可能和课本略有不同；下载普通话语音后会自动切换。");
+    else if(voicesLoaded) info.textContent="没有找到中文语音，朗读已暂停，题目会自动显示拼音提示。";
+    else info.textContent="正在加载语音…";
+  }
+  if(help){
+    if(speechOK && voicesLoaded && !isMandarin){
+      help.style.display="";
+      help.textContent=voiceHelpText();
+    }else{
+      help.style.display="none";
+    }
+  }
+}
+if(speechOK){
+  pickVoice();
+  try{
+    if(window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener("voiceschanged",pickVoice);
+    else window.speechSynthesis.onvoiceschanged=pickVoice;
+  }catch(e){}
+  /* iOS / 内嵌浏览器里语音列表常异步才出现，voiceschanged 有时也不触发：
+     开头几秒轮询几次，拿到中文语音就停。 */
+  var voicePolls=0;
+  var voiceTimer=setInterval(function(){
+    voicePolls++;
+    pickVoice();
+    if(zhVoice) clearInterval(voiceTimer);
+    else if(voicePolls>=12){ voicesLoaded=true; updateVoiceUI(); clearInterval(voiceTimer); }
+  },500);
+}else{
+  updateVoiceUI();
+}
+function speak(text){
+  if(!speechOK || !S.soundOn) return false;
+  pickVoice();                       /* 每次朗读前重新确认，语音晚加载也能选上 */
+  if(!zhVoice) return false;         /* 没有中文语音就不读，调用方改显拼音提示 */
+  try{
+    window.speechSynthesis.cancel(); /* 先停掉上一条，避免排队重叠 */
+    var u=new SpeechSynthesisUtterance(text);
+    u.voice=zhVoice;
+    u.lang="zh-CN";
+    u.rate=0.85; u.pitch=1.0; u.volume=1;
+    window.speechSynthesis.speak(u);
+    return true;
+  }catch(e){ return false; }
+}
+/* “春。春天的春。”——先单字、再用组词锚定，多音字（如长/乐/行）靠组词定音 */
+function speakChar(ch){
+  var w=byChar[ch];
+  if(!w) return false;
+  return speak(w.c+"。"+w.word+"的"+w.c+"。");
+}
+
+/* ===== helpers ===== */
+function $(id){ return document.getElementById(id); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+var TONE_MARKS = {a:"āáǎà",e:"ēéěè",i:"īíǐì",o:"ōóǒò",u:"ūúǔù","ü":"ǖǘǚǜ"};
+var MARK_TO_BASE = {};
+Object.keys(TONE_MARKS).forEach(function(b){ TONE_MARKS[b].split("").forEach(function(m,i){ MARK_TO_BASE[m]={base:b,tone:i+1}; }); });
+function parsePy(py){
+  var base="",tone=0;
+  for(var i=0;i<py.length;i++){ var ch=py[i];
+    if(MARK_TO_BASE[ch]){ base+=MARK_TO_BASE[ch].base; tone=MARK_TO_BASE[ch].tone; } else base+=ch;
+  }
+  return {base:base,tone:tone};
+}
+function applyTone(base,tone){
+  if(!tone) return base;
+  var idx=-1, vowels="aeiouü";
+  if(base.indexOf("a")>=0) idx=base.indexOf("a");
+  else if(base.indexOf("e")>=0) idx=base.indexOf("e");
+  else if(base.indexOf("ou")>=0) idx=base.indexOf("o");
+  else { for(var i=base.length-1;i>=0;i--){ if(vowels.indexOf(base[i])>=0){ idx=i; break; } } }
+  if(idx<0) return base;
+  return base.slice(0,idx)+TONE_MARKS[base[idx]][tone-1]+base.slice(idx+1);
+}
+function pinyinDistractors(w){
+  var p=parsePy(w.py), cands=[];
+  var tones=[1,2,3,4].filter(function(t){return t!==p.tone;});
+  tones.forEach(function(t){ cands.push(applyTone(p.base,t)); });
+  var swaps=[["zh","z"],["ch","c"],["sh","s"],["z","zh"],["c","ch"],["s","sh"],["n","l"],["l","n"],["f","h"],["h","f"],["b","p"],["p","b"],["d","t"],["t","d"],["g","k"],["k","g"],["j","q"],["q","j"],["x","s"],["r","l"],["m","n"]];
+  swaps.forEach(function(s){ if(p.base.indexOf(s[0])===0) cands.push(applyTone(s[1]+p.base.slice(s[0].length), p.tone||1)); });
+  var fswaps=[["ing","in"],["in","ing"],["eng","en"],["en","eng"],["ang","an"],["an","ang"],["ai","ei"],["ei","ai"],["ao","ou"],["ou","ao"],["ong","un"],["un","ong"],["ie","ei"],["ian","iang"],["iang","ian"],["uan","uang"],["uang","uan"],["ui","iu"],["iu","ui"],["üe","ue"],["ü","u"]];
+  fswaps.forEach(function(s){ if(p.base.length>s[0].length && p.base.slice(-s[0].length)===s[0]) cands.push(applyTone(p.base.slice(0,-s[0].length)+s[1], p.tone||1)); });
+  var alt=ALT_READINGS[w.c]||[];
+  var validBases={}; WORDS.forEach(function(x){ validBases[parsePy(x[1]).base]=true; });
+  cands=shuffle(cands.filter(function(c,i){
+    return c!==w.py && alt.indexOf(c)<0 && cands.indexOf(c)===i && validBases[parsePy(c).base];
+  }));
+  /* prefer a mix: one tone-change + others */
+  var out=[], toneVars=cands.filter(function(c){return parsePy(c).base===p.base;});
+  var otherVars=cands.filter(function(c){return parsePy(c).base!==p.base;});
+  if(toneVars.length) out.push(toneVars[0]);
+  otherVars.forEach(function(c){ if(out.length<3) out.push(c); });
+  toneVars.slice(1).forEach(function(c){ if(out.length<3) out.push(c); });
+  if(out.length<3){
+    var pool=shuffle(WORDS.map(function(x){return x[1];}).filter(function(py){
+      var b=parsePy(py).base;
+      return py!==w.py && alt.indexOf(py)<0 && out.indexOf(py)<0 &&
+        (b[0]===p.base[0] || b.slice(-2)===p.base.slice(-2));
+    }));
+    pool.forEach(function(py){ if(out.length<3 && out.indexOf(py)<0) out.push(py); });
+  }
+  return out.slice(0,3);
+}
+var wordSet={}; WORDS.forEach(function(w){ wordSet[w[2]]=true; });
+/* 常用词表（词典中两字都在字库内的词），组词题干扰项只要能与目标字组成其中任何一个词就排除，避免第二个正确答案 */
+var COMMON_WORDS="一些|一册|一千|一块|一支|一条|一次|一点|一百|一直|一遍|一阵|一颗|丁丁|丁冬|丁字|丁当|丁点|丁玲|丁种|丁青|丁香|七七|七万|七个|七元|七具|七册|七分|七千|七古|七台|七叶|七周|七哥|七喜|七国|七场|七块|七声|七夕|七家|七席|七座|七张|七情|七成|七所|七招|七支|七文|七斗|七时|七星|七朵|七条|七样|七次|七点|七百|七盒|七种|七端|七米|七美|七色|七节|七行|七角|七言|七遍|七道|七部|七门|七间|七阵|七面|七音|七颗|七首|万万|万事|万元|万具|万册|万分|万包|万千|万双|万古|万台|万叶|万国|万场|万块|万士|万声|万家|万座|万张|万成|万所|万招|万支|万方|万春|万朵|万条|万样|万次|万江|万泉|万点|万物|万种|万端|万米|万网|万节|万花|万蛇|万行|万象|万身|万道|万部|万金|万钟|万门|万间|万难|万面|万颗|万首|上网|专为|专事|专命|专场|专士|专家|专席|专干|专座|专往|专心|专情|专打|专找|专教|专文|专断|专机|专校|专此|专治|专注|专电|专着|专经|专网|专美|专要|专门|丢入|丢分|丢到|丢失|丢官|丢掉|丢脸|丢钱|丢面|严严|严令|严冬|严办|严加|严命|严家|严寒|严打|严查|严治|严然|严细|严行|严酷|严霜|中午|中国|中间|为主|为伴|为准|为官|为害|为此|为生|为着|为难|为首|主义|主事|主人|主体|主办|主动|主叫|主台|主因|主场|主外|主官|主家|主席|主干|主张|主意|主战|主打|主教|主文|主时|主星|主机|主次|主治|主炮|主点|主粮|主要|主观|主视|主角|主讲|主诉|主语|主进|主部|主面|主音|主食|举为|举事|举借|举办|举动|举国|举家|举手|举直|举行|举要|举足|举过|举高|义举|义兴|义勇|义国|义士|义战|义气|义生|义美|义节|义行|义足|义部|义门|义风|之为|之举|之乐|之乡|之事|之前|之后|之国|之外|之家|之时|之欢|之江|之行|之言|之说|之身|之过|之门|之间|之面|之首|乐乐|乐事|乐吧|乐命|乐声|乐官|乐平|乐意|乐池|乐浪|乐清|乐美|乐观|乐进|乐迷|乐道|乐都|乐钟|乐音|也是|也许|也门|习习|习字|习平|习文|习气|习行|习语|习非|乡丁|乡乡|乡井|乡亲|乡会|乡办|乡勇|乡官|乡居|乡思|乡情|乡村|乡校|乡气|乡间|乡音|书包|乱事|乱加|乱动|乱叫|乱国|乱成|乱打|乱掉|乱支|乱放|乱生|乱相|乱真|乱花|乱行|乱视|乱讲|乱说|乱象|乱跑|乱蹦|乱运|乱采|乱闹|乱飞|事主|事事|事体|事前|事情|事故|事机|事物|事相|事端|互为|互以|互保|互借|互加|互动|互成|互打|互无|互点|互爱|互生|互相|互让|互诉|互连|互道|互闹|井井|井台|井场|井壁|井然|井眼|井边|些些|些许|京官|京广|京房|京文|京朝|京棉|京治|京珠|京都|京门|亮光|亮分|亮到|亮点|亮相|亮眼|亮色|亮节|亲丁|亲事|亲亲|亲人|亲体|亲娘|亲家|亲展|亲往|亲情|亲故|亲爱|亲王|亲生|亲眼|亲知|亲脸|亲身|亲近|什么|什叶|什字|什物|仔仔|仔细|仔鱼|他们|他国|他家|令严|令亲|令望|令爱|令节|以为|以前|以北|以后|以外|以太|以往|以方|以次|以此|以近|休息|伙伴|伙房|伙食|会主|会会|会元|会分|会前|会动|会地|会场|会展|会意|会战|会所|会操|会教|会点|会生|会种|会阳|会阴|会面|会风|会首|伴娘|伴星|伴游|伴生|伴音|伴食|低保|低分|低声|低头|低平|低幼|低息|低柔|低沉|低点|低空|低端|低腰|低落|低语|低迷|低音|低飞|低首|住下|住乐|住地|住家|住居|住房|住所|住校|住满|体专|体会|体元|体壁|体外|体平|体念|体总|体息|体惜|体操|体晶|体查|体校|体检|体毛|体生|体相|体美|体育|体色|体节|体要|体视|体诗|体阳|体面|体香|体高|你呢|保举|保住|保准|保单|保命|保国|保外|保家|保平|保息|保成|保护|保拉|保暖|保真|保结|保藏|保身|保金|保鲜|借书|借以|借住|借借|借光|借入|借到|借地|借坐|借招|借支|借放|借故|借方|借机|借条|借此|借满|借点|借看|借着|借端|借让|借走|借过|借道|借钱|做官|停下|停会|停住|停停|停到|停办|停当|停息|停战|停拨|停掉|停放|停机|停电|停经|停过|停运|停进|停飞|停食|偷停|偷偷|偷光|偷入|偷凉|偷到|偷办|偷加|偷包|偷叫|偷吃|偷听|偷夹|偷情|偷打|偷抱|偷拍|偷教|偷欢|偷泡|偷洗|偷生|偷电|偷看|偷眼|偷种|偷空|偷笑|偷花|偷讲|偷请|偷走|偷跑|偷运|偷逃|偷采|偷钱|像册|像样|元元|元初|元古|元旦|元春|元朝|元氏|元气|元色|元阳|元音|元首|光亮|光会|光体|光光|光念|光想|光斗|光机|光棍|光气|光泉|光点|光照|光电|光着|光网|光色|光要|光过|光道|光采|光阴|光降|光面|光鲜|入主|入伙|入会|入住|入册|入冬|入口|入场|入声|入席|入座|入教|入时|入春|入村|入校|入直|入眼|入秋|入网|入行|入迷|入道|入门|全部|共为|共主|共乐|共事|共保|共同|共圆|共总|共时|共晶|共生|共相|共端|共要|共语|共运|共降|共青|共面|兴举|兴义|兴会|兴元|兴办|兴国|兴平|兴文|兴落|兴许|兴象|具体|具保|具像|具情|具文|具结|具象|册叶|册文|再为|再也|再以|再入|再再|再分|再别|再加|再往|再忙|再快|再战|再摇|再次|再生|再经|再行|再见|再说|再过|再远|再造|再降|冬令|冬冬|冬凉|冬天|冬寒|冬春|冬暖|冬枣|冬瓜|冬种|冬节|冬藏|冬装|冬运|冬雪|冬青|冬风|冰冰|冰冻|冰凉|冰台|冰场|冰块|冰壁|冰寒|冰床|冰情|冰成|冰斗|冰晶|冰棍|冰河|冰点|冰熊|冰结|冰舌|冰花|冰茶|冰过|冰雪|冰霜|冰面|冻住|冻冰|冻到|冻害|冻干|冻成|冻拔|冻结|冻肉|冻过|净支|净气|净清|净空|净角|净身|净高|准会|准保|准入|准备|准时|准星|准点|准照|准直|准种|准许|凉凉|凉台|凉席|凉快|凉意|凉椅|凉气|凉瓜|凉茶|凉面|凉风|分为|分会|分体|分保|分光|分册|分分|分别|分到|分包|分国|分地|分场|分块|分外|分家|分居|分床|分开|分张|分当|分成|分房|分所|分拨|分支|分文|分时|分机|分校|分检|分次|分治|分清|分点|分生|分相|分种|分篮|分米|分红|分网|分色|分节|分行|分装|分说|分走|分身|分边|分过|分运|分进|分道|分部|分金|分钟|分钱|分门|分阴|分飞|分食|初七|初会|初元|初具|初冬|初叶|初平|初战|初时|初春|初查|初样|初检|初次|初生|初秋|初装|初阳|初雪|初露|别乡|别人|别体|别具|别办|别加|别动|别国|别字|别家|别念|别怕|别情|别成|别房|别拍|别拔|别支|别教|别校|别样|别气|别王|别着|别种|别说|别跑|别踢|别过|别逃|别闹|别露|别首|到场|到校|到次|到达|前为|前事|前些|前台|前叶|前周|前因|前场|前夕|前往|前情|前房|前所|前文|前方|前晚|前朝|前机|前次|前此|前江|前池|前浪|前清|前生|前窗|前端|前腰|前藏|前行|前言|前身|前边|前进|前部|前门|前面|办事|办伙|办到|办成|办校|办法|办结|加为|加之|加亮|加以|加元|加入|加冬|加冰|加分|加到|加加|加国|加场|加官|加害|加座|加当|加快|加总|加息|加意|加成|加打|加护|加拉|加拨|加放|加时|加查|加气|加沙|加法|加注|加洗|加满|加点|加生|加米|加美|加色|加行|加装|加说|加足|加过|加进|加造|加钱|加鞭|加饭|加高|动乱|动令|动到|动动|动听|动因|动地|动情|动摇|动机|动检|动气|动物|动身|勇为|勇士|勇往|勇敢|勇斗|勇气|包严|包举|包伙|包住|包体|包准|包办|包包|包医|包吃|包场|包夹|包干|包成|包房|包打|包放|包教|包机|包河|包点|包着|包米|包藏|包被|包装|包走|包身|包运|包金|包间|包风|包饭|北乡|北京|北凉|北医|北台|北周|北国|北地|北壁|北外|北展|北平|北广|北房|北支|北斗|北新|北方|北朝|北村|北条|北江|北沙|北河|北燕|北爱|北瓜|北电|北空|北端|北美|北行|北角|北语|北边|北运|北道|北部|北门|北非|北面|北风|医专|医事|医保|医士|医官|医家|医护|医方|医治|医王|医生|医病|医道|医风|千万|千乡|千元|千分|千千|千古|千台|千叶|千周|千块|千声|千字|千家|千座|千张|千所|千招|千支|千文|千方|千朵|千条|千样|千次|千点|千百|千眼|千秋|千种|千米|千行|千言|千遍|千道|千部|千金|千门|千间|千阳|千面|千颗|千首|午前|午时|午炮|午门|午间|午饭|单丁|单义|单井|单亲|单体|单元|单单|单叶|单士|单声|单壳|单姓|单字|单寒|单干|单床|单座|单张|单打|单斗|单方|单晶|单机|单条|单点|单独|单生|单相|单眼|单红|单纯|单色|单节|单花|单行|单被|单裤|单角|单足|单身|单边|单道|单门|单间|单非|单面|单鞭|单音|单飞|单首|双亲|双体|双元|双分|双动|双包|双双|双台|双叶|双周|双喜|双块|双壁|双声|双姓|双字|双座|双所|双扇|双手|双打|双支|双文|双斗|双方|双星|双晶|双机|双条|双树|双江|双河|双泉|双泪|双清|双点|双熊|双生|双百|双相|双眼|双端|双翅|双脸|双色|双节|双蛇|双行|双角|双语|双象|双身|双边|双道|双门|双间|双阳|双面|双音|双飞|双首|双高|双鱼|发言|古义|古井|古代|古体|古准|古北|古国|古壁|古士|古字|古息|古意|古拉|古文|古方|古时|古树|古河|古浪|古炮|古物|古玩|古生|古装|古诗|古语|古道|古都|古钱|古音|古风|叫住|叫停|叫动|叫声|叫床|叫座|叫门|叫阵|台前|台办|台北|台地|台座|台扇|台机|台椅|台次|台江|台照|台电|台端|台网|台装|台视|台语|台金|台钟|台门|台面|台风|右前|右方|右江|右玉|右眼|右端|右行|右角|右边|右面|右首|叶体|叶子|叶家|叶猴|叶窗|叶肉|叶舌|叶色|叶草|叶落|叶门|叶面|叶音|吃住|吃光|吃准|吃到|吃成|吃掉|吃玩|吃粮|吃请|吃透|吃食|吃饭|吃饱|吃香|各举|各乡|各别|各国|各地|各场|各家|各床|各念|各拨|各摇|各方|各机|各村|各条|各校|各样|各次|各洗|各牵|各玩|各盒|各种|各色|各行|各踢|各部|各门|各间|各音|吓人|吓住|吓到|吓怕|吓成|吓跑|吧台|听事|听会|听到|听听|听命|听成|听泉|听清|听装|听见|听讲|听说|听进|听道|听雷|听音|吴兴|吴哥|吴国|吴江|吹乐|吹乱|吹入|吹到|吹动|吹台|吹干|吹成|吹打|吹拍|吹捧|吹掉|吹气|吹沙|吹直|吹角|吹进|吹遍|吹雪|吹风|吹飞|呀呀|告借|告别|告吹|告官|告成|告病|告知|告诉|告语|周初|周到|周围|周家|周朝|周村|周游|周知|周语|周身|周边|呼入|呼叫|呼呼|呼声|呼扇|呼机|呼气|呼语|命令|命官|命意|命相|命运|命门|咕咕|咕咚|咚咚|哥哥|哪些|哪国|哪家|哪怕|哪敢|哪条|哪样|哪次|哪知|哪种|哪行|哪边|哪部|哪里|喜乐|喜事|喜兴|喜娘|喜字|喜意|喜树|喜欢|喜气|喜泪|喜爱|喜看|喜色|喜钱|喜阳|因为|因之|因事|因故|因时|因次|因此|因病|因着|园丁|困难|国主|国乐|国事|国会|国体|国光|国共|国兴|国分|国别|国办|国医|国命|国士|国外|国姓|国字|国家|国展|国情|国房|国故|国教|国文|国朝|国树|国校|国棉|国王|国电|国相|国美|国色|国花|国语|国足|国运|国道|国门|国难|国音|国风|圆体|圆光|圆台|圆周|圆圆|圆圈|圆场|圆成|圆房|圆满|圆点|圆熟|圆珠|圆盒|圆真|圆窗|圆经|圆脸|圆角|圆音|土地|地丁|地主|地低|地保|地光|地动|地台|地块|地坪|地壳|地平|地广|地拉|地支|地方|地机|地气|地点|地物|地王|地瓜|地电|地直|地网|地被|地角|地边|地道|地钱|地雷|地面|场主|场地|场场|场外|场房|场所|场次|场点|场边|场道|场部|场面|坐下|坐会|坐像|坐具|坐到|坐台|坐呀|坐地|坐坐|坐席|坐床|坐忘|坐支|坐望|坐椅|坐次|坐满|坐落|坐视|块体|块冰|块块|块钱|坪地|墙壁|壁泉|壁玉|壁虎|壁钟|壁面|士义|士官|士气|壮丁|壮举|壮乡|壮士|壮美|壮胆|壮行|壮观|壮语|壮阳|声乐|声像|声光|声地|声场|声声|声张|声息|声情|声望|声气|声泪|声浪|声色|声言|声象|声道|声部|声门|声音|壳体|夕照|夕阳|外乡|外事|外亲|外借|外办|外加|外包|外周|外因|外国|外地|外场|外壁|外壳|外姓|外孙|外家|外张|外快|外放|外教|外文|外方|外星|外村|外柔|外查|外校|外气|外江|外沙|外物|外生|外电|外相|外空|外端|外经|外网|外行|外袍|外裤|外观|外角|外语|外边|外运|外逃|外遇|外道|外部|外门|外间|外阴|外露|外面|大家|大树|大米|大虾|大象|大门|大风|天气|天空|太严|太会|太保|太元|太兴|太初|太医|太古|太圆|太太|太奇|太尖|太常|太平|太座|太息|太晚|太次|太沉|太空|太细|太美|太行|太轻|太酷|太阳|太阴|太饱|夹住|夹入|夹具|夹到|夹断|夹棍|夹江|夹河|夹注|夹点|夹生|夹藏|夹袍|夹被|夹角|夹走|夹道|奇事|奇台|奇士|奇声|奇奇|奇寒|奇怪|奇情|奇想|奇文|奇点|奇美|奇虎|奇行|奇装|奇观|奇遇|奇门|好像|好吗|好吧|好呀|姐姐|姑娘|姓别|姓名|姓吴|姓字|姓常|姓张|姓李|姓氏|姓赵|娘亲|娘娘|娘家|娘病|字义|字体|字元|字块|字字|字意|字条|字样|字眼|字节|字迷|字面|字音|字首|孙吴|孙子|孙家|学习|学校|官事|官办|官地|官场|官家|官意|官房|官方|官校|官样|官气|官袍|官运|官迷|官道|官面|害命|害喜|害怕|害病|害眼|害过|家丁|家严|家主|家乐|家乡|家事|家什|家伙|家住|家具|家地|家声|家外|家家|家居|家常|家当|家情|家教|家村|家燕|家电|家种|家蚊|家装|家道|家门|家风|寒光|寒冬|寒冷|寒凉|寒士|寒害|寒意|寒战|寒星|寒暑|寒毛|寒气|寒秋|寒窗|寒色|寒门|寒霜|寒露|寒风|寒食|小偷|小河|小羊|小草|小蛇|小鱼|小鹿|尖叫|尖声|尖点|尖端|尖细|尖角|尖音|居住|居停|居士|居奇|居官|居家|居所|居次|居然|居间|居首|展会|展台|展场|展展|展平|展开|展教|展望|展翅|展视|展露|左前|左右|左家|左平|左思|左拉|左方|左校|左眼|左端|左膀|左行|左角|左边|左近|左道|左面|左首|已为|已往|已成|已拨|已故|已晚|已然|已知|已经|已远|已非|希望|席地|席次|席草|席间|席面|帮忙|常乐|常事|常以|常会|常住|常兴|常因|常常|常平|常念|常情|常成|常新|常时|常春|常洗|常熟|常爱|常生|常言|常讲|常跑|常远|常采|常青|干么|干事|干亲|干冰|干净|干凉|干吗|干哥|干姐|干娘|干寒|干掉|干支|干校|干气|干洗|干活|干点|干爸|干眼|干笑|干粮|干红|干结|干花|干草|干连|干透|干道|干部|干面|干饭|平乐|平乡|平乱|平光|平准|平凉|平分|平动|平北|平台|平哥|平地|平坐|平声|平安|平展|平常|平平|平快|平息|平成|平战|平房|平拉|平放|平方|平时|平望|平江|平沙|平河|平治|平泉|平浪|平生|平直|平空|平米|平舌|平行|平装|平视|平角|平足|平身|平远|平金|平阳|平阴|平降|平面|平鱼|幼主|幼体|幼叶|幼小|幼教|幼时|幼树|幼鱼|广为|广义|广元|广兴|广前|广加|广医|广告|广场|广外|广大|广寒|广平|广河|广泉|广电|广百|广空|广结|广行|广角|广运|广远|广道|广金|广阳|床具|床单|床头|床席|床第|床身|床边|座位|座席|座机|座椅|座次|座落|座部|座钟|开会|张北|张家|张开|张望|张飞|弯腰|强壮|当事|当令|当初|当到|当前|当午|当周|当国|当地|当场|当官|当家|当成|当掉|当时|当晚|当朝|当次|当此|当然|当真|当着|当空|当红|当腰|当过|当间|当阳|当面|往事|往前|往右|往常|往往|往时|很严|很乱|很亮|很凉|很好|很忙|很快|很怕|很敢|很晚|很气|很沉|很熟|很甜|很直|很纯|很细|很美|很象|很轻|很远|很迟|很酷|很饱|心情|忘事|忘光|忘字|忘情|忘掉|忘河|忘言|忘记|忙乱|忙忙|忙成|忙音|快为|快乐|快借|快偷|快别|快包|快干|快当|快快|快意|快抱|快摇|快治|快泡|快点|快照|快爬|快玩|快相|快要|快语|快赶|快运|快逃|快门|快降|念义|念到|念念|念惜|念成|念点|念物|念珠|念经|念诗|念道|怕事|怕怕|怕生|怕鬼|思丁|思乡|思亲|思古|思念|思思|思情|思想|思文|思春|思甜|思考|思过|总之|总会|总体|总共|总册|总分|总台|总场|总怕|总想|总成|总支|总是|总机|总校|总结|总行|总装|总要|总角|总部|息事|息战|息肉|息诉|息钱|悄声|悄悄|悄然|悄语|您好|情义|情事|情分|情场|情思|情意|情操|情爱|情牵|情真|情知|情种|情结|情网|情色|情节|情诗|情迷|情面|惜别|惜命|惜字|惜惜|惜物|惜阴|想为|想住|想像|想入|想到|想念|想想|想成|想望|想着|想装|想要|想象|想进|想透|意为|意义|意会|意兴|意动|意外|意念|意思|意想|意文|意杨|意气|意象|意面|成丁|成为|成事|成井|成亮|成亲|成体|成像|成册|成分|成办|成功|成千|成单|成双|成命|成因|成块|成家|成平|成教|成文|成方|成欢|成沙|成熟|成电|成真|成色|成行|成语|成说|成象|成都|成阳|成风|成鱼|战乱|战事|战具|战到|战前|战国|战地|战场|战士|战平|战情|战意|战成|战斗|战时|战机|战炮|战端|战网|战袍|战象|战阵|战雷|房主|房事|房前|房地|房子|房展|房方|房游|房角|房钱|房门|房间|所为|所以|所分|所到|所办|所加|所动|所干|所思|所想|所无|所爱|所生|所着|所知|所经|所花|所要|所言|所讲|所说|所运|所道|所部|扇入|扇动|扇千|扇子|扇门|扇面|扇风|打乱|打井|打亮|打住|打光|打入|打分|打到|打动|打包|打千|打听|打呼|打场|打坐|打字|打尖|打平|打快|打成|打战|打打|打拍|打掉|打斗|打断|打春|打样|打气|打沉|打泡|打消|打炮|打点|打球|打瓜|打直|打眼|打着|打空|打结|打草|打落|打过|打进|打造|打道|打钟|打门|打闹|打雷|打非|打食|打鬼|打鱼|扔到|扔掉|扔进|扔钱|扛包|扛着|扛走|扛过|扛进|找乐|找事|找准|找到|找平|找病|找空|找进|找遍|找钱|护专|护住|护具|护国|护壁|护士|护念|护教|护树|护校|护照|护爱|护盒|护眼|护秋|护花|护身|护运|护青|护面|抱住|抱成|抱抱|抱病|抱腰|抱进|拉丁|拉亮|拉什|拉住|拉入|拉到|拉加|拉动|拉古|拉奇|拉平|拉床|拉往|拉成|拉手|拉拉|拉拔|拉掉|拉断|拉浪|拉直|拉米|拉网|拉美|拉走|拉跑|拉运|拉近|拉进|拉门|拉雷|拉面|拉高|拍到|拍动|拍平|拍成|拍手|拍打|拍拍|拍掉|拍点|拍照|拍花|拍门|拔尖|拔掉|拔毛|拔河|拔节|拔草|拔身|拔进|拔高|招事|招亲|招到|招办|招呼|招展|招干|招手|招招|招摇|招满|招生|招眼|招笑|招行|招请|招进|招远|招降|招风|招鬼|拥抱|拨到|拨动|拨叫|拨开|拨快|拨打|拨拉|挣分|挣到|挣命|挣掉|挣断|挣点|挣端|挣脱|挣钱|捉住|捉到|捉双|捉生|捉虫|捉钱|捧住|捧场|捧成|捧着|捧茶|捧角|掉下|掉入|掉包|掉掉|掉泪|掉电|掉色|掉落|掰开|掰掰|掰断|摇到|摇动|摇床|摇扇|摇手|摇摇|摇椅|摇点|摇篮|摇落|摇蚊|摇身|摘借|摘到|摘掉|摘星|摘花|摘要|摘走|摘金|摘食|操办|操场|操然|操笑|操行|操观|支会|支前|支字|支左|支干|支座|支息|支护|支招|支拨|支教|支条|支点|支着|支行|支走|支边|支那|支部|放下|放低|放像|放光|放入|放到|放声|放广|放情|放掉|放放|放晴|放气|放浪|放满|放炮|放点|放生|放电|放眼|放空|放羊|放胆|放行|放言|放象|放走|放轻|放过|放进|放青|放鞭|放音|放风|放飞|放高|故为|故主|故习|故乡|故事|故亲|故国|故地|故官|故居|故常|故往|故意|故时|故此|故知|故道|故都|教主|教义|教习|教令|教会|教具|教场|教士|教官|教席|教成|教战|教教|教条|教点|教育|教运|教门|教鞭|敢保|敢借|敢动|敢吓|敢告|敢坐|敢干|敢当|敢念|敢情|敢找|敢洗|敢点|敢花|敢言|敢讲|敢请|敢闹|文举|文义|文事|文体|文保|文光|文具|文台|文告|文命|文哥|文场|文士|文字|文官|文家|文广|文思|文情|文意|文成|文房|文摘|文教|文文|文斗|文星|文气|文治|文物|文王|文玩|文生|文电|文种|文虎|文言|文说|文象|文足|文身|文过|文道|文部|文采|文风|文首|斗勇|斗士|斗成|斗斗|斗方|斗气|斗眼|斗胆|斗草|斗门|斗鱼|断七|断事|断壁|断开|断念|断想|断成|断掉|断断|断无|断机|断气|断点|断然|断电|断种|断粮|断落|断行|断言|断语|断金|断面|新丁|新乐|新乡|新井|新会|新低|新体|新元|新光|新兴|新叶|新场|新声|新太|新奇|新娘|新字|新官|新家|新居|新平|新年|新息|新意|新房|新教|新文|新方|新星|新春|新机|新村|新棉|新欢|新江|新沙|新河|新浪|新生|新知|新种|新网|新花|新茶|新行|新装|新诗|新语|新象|新近|新造|新阳|新风|新飞|新高|新鲜|方为|方义|方准|方向|方国|方圆|方块|方士|方外|方字|方家|方平|方成|方方|方晶|方生|方盒|方相|方知|方脸|方行|方言|方足|方阵|方面|方音|旁边|无为|无主|无事|无以|无光|无分|无前|无双|无告|无声|无奇|无害|无已|无常|无息|无情|无想|无意|无成|无所|无故|无方|无时|无望|无机|无照|无物|无疑|无病|无相|无眼|无知|无种|无端|无色|无行|无视|无角|无言|无语|无边|无过|无道|无铅|无间|无雪|无霜|无非|无风|早晨|时事|时令|时会|时光|时兴|时分|时常|时文|时方|时时|时机|时样|时气|时点|时空|时经|时节|时行|时装|时说|时运|时钟|时间|时风|时鲜|明亮|星主|星体|星光|星座|星战|星斗|星星|星河|星点|星爸|星相|星空|星象|星运|星鱼|春义|春事|春令|春元|春光|春分|春地|春天|春寒|春忙|春情|春意|春晚|春江|春游|春生|春秋|春种|春色|春节|春花|春茶|春草|春装|春运|春阳|春雪|春雷|春露|春风|晚上|晚些|晚会|晚场|晚娘|晚春|晚晴|晚汤|晚清|晚点|晚照|晚熟|晚生|晚秋|晚节|晚装|晚近|晚钟|晚间|晚霜|晚霞|晚风|晚饭|晨会|晨光|晨夕|晨操|晨星|晨运|晨钟|晨间|晨露|晨风|晴天|晴毛|晴空|晶亮|晶体|晶晶|晶珠|晶美|晶面|暑假|暑气|暑运|暖冬|暖情|暖意|暖房|暖气|暖种|暖色|暖风|望乡|望京|望到|望台|望断|望望|望江|望眼|望远|望门|望风|朝会|朝北|朝右|朝夕|朝外|朝文|朝方|朝气|朝珠|朝着|朝语|朝阳|朝霞|朝露|朝鲜|木棍|朵朵|朵花|机主|机井|机会|机体|机具|机动|机台|机场|机壳|机床|机座|机战|机房|机时|机炮|机电|机种|机窗|机米|机织|机要|机身|机运|机遇|机门|机降|机首|李冰|李子|李家|李广|李成|李氏|村井|村办|村壮|村外|村官|村居|村庄|村村|村校|村落|村边|村风|条令|条块|条干|条支|条文|条条|条鱼|来往|杨姓|杨家|杨成|杨树|枣树|枣红|枣花|枣茶|枣阳|柔光|柔情|柔柔|柔毛|柔然|柔细|柔美|柔色|柔软|柔道|柔风|查分|查到|查办|查字|查房|查找|查拉|查无|查查|查检|查清|查点|查照|查看|查知|查结|查过|查遍|树前|树叶|树干|树文|树熊|树王|树种|树节|树花|树身|树阴|校会|校准|校办|校医|校场|校外|校官|校方|校样|校注|校点|校直|校花|校门|校风|样册|样子|样张|样机|样条|样样|样窗|检举|检场|检字|检方|检查|检点|检相|检视|棉条|棉毛|棉珠|棉种|棉织|棉羊|棉花|棉袍|棉被|棉裤|棍道|椅子|次之|次声|次官|次席|次方|次晶|次次|次生|次第|次要|欢乐|欢叫|欢呼|欢喜|欢场|欢声|欢快|欢息|欢情|欢欢|欢爱|欢笑|欢闹|欢音|欢风|正义|此为|此举|此事|此前|此地|此处|此外|此情|此战|此文|此时|此条|此次|此物|此生|此病|此种|此节|此行|此言|此钟|此间|此风|毛义|毛共|毛发|毛呢|毛尖|毛拉|毛条|毛样|毛毛|毛猴|毛病|毛细|毛织|毛脸|毛色|毛茶|毛草|毛虾|毛装|毛裤|毛诗|毛豆|毛边|毛钱|毛难|气举|气井|气体|气动|气场|气块|气壳|气平|气息|气机|气气|气泡|气浪|气浮|气消|气相|气眼|气窗|气结|气色|气节|气象|气运|气道|气门|气闷|水井|水晶|水池|汉字|江义|江北|江右|江声|江左|江干|江平|江村|江河|江泉|江浪|江米|江边|江道|江都|江门|江阳|江阴|江青|江面|池壁|池座|池河|池边|池阳|池鱼|汤加|汤包|汤圆|汤水|汤池|汤汤|汤泉|汤阴|汤面|汤饭|沉下|沉井|沉入|沉勇|沉声|沉床|沉思|沉掉|沉沉|沉没|沉浮|沉着|沉落|沉迷|沉闷|沉降|沉雷|沉香|沙井|沙加|沙包|沙地|沙场|沙坪|沙士|沙声|沙子|沙害|沙拉|沙文|沙枣|沙沙|沙河|沙治|沙眼|沙窗|沙茶|沙草|沙角|沙金|沙门|沙面|沙鱼|沙鹿|没事|没亮|没亲|没借|没像|没光|没入|没准|没分|没到|没办|没动|没命|没声|没当|没念|没想|没放|没有|没气|没治|没洗|没消|没满|没牵|没玩|没生|没电|没病|没看|没种|没空|没笑|没经|没脸|没花|没落|没藏|没要|没让|没请|没赶|没过|没运|没进|没钱|没门|没飞|没饭|河北|河床|河村|河池|河沙|河清|河网|河虾|河身|河边|河运|河道|河间|河阳|河面|河鱼|河鲜|治乱|治事|治保|治国|治家|治平|治所|治教|治校|治沙|治河|治治|治病|治装|治道|泉台|泉水|泉池|泉河|泉眼|泡分|泡吧|泡汤|泡泡|泡点|泡网|泡茶|泡透|泡面|泡饭|注会|注入|注册|注到|注意|注文|注消|注满|注色|注视|注音|泪光|泪泉|泪珠|泪眼|泪色|泪花|泪道|洗井|洗光|洗净|洗到|洗前|洗地|洗成|洗手|洗掉|洗断|洗池|洗洗|洗消|洗清|洗眼|洗米|洗脸|洗身|洗过|洗透|洗钱|洗雪|洗面|浪奇|浪尖|浪平|浪游|浪花|浮体|浮光|浮冰|浮动|浮台|浮想|浮沉|浮沙|浮游|浮点|浮生|浮空|浮萍|浮言|浮起|浮面|浮鱼|消停|消像|消光|消声|消息|消掉|消暑|消气|消沉|消消|消着|消音|消食|淘井|淘气|淘沙|淘洗|淘淘|淘空|淘米|淘金|清乐|清乡|清亮|清光|清册|清净|清凉|清分|清初|清单|清场|清声|清官|清寒|清平|清掉|清教|清新|清时|清星|清晨|清朝|清查|清样|清水|清江|清汤|清河|清泉|清泪|清洗|清清|清点|清玩|清甜|清真|清秋|清空|清纯|清结|清色|清茶|清迈|清运|清远|清道|清阳|清音|清风|清香|清高|温暖|游乐|游乡|游伴|游兴|游到|游动|游勇|游医|游士|游息|游斗|游方|游星|游春|游泳|游玩|游节|游蚊|游行|游说|游走|游进|游遍|游鱼|满分|满到|满地|满场|满壁|满官|满席|满座|满意|满拉|满文|满斗|满朝|满江|满池|满清|满满|满点|满电|满百|满眼|满脸|满语|满足|满身|满门|满面|炮井|炮台|炮声|炮座|炮战|炮眼|炮身|炮门|炮食|点亮|点拨|点校|点样|点检|点汤|点点|点玩|点着|点睛|点种|点角|点过|点金|点钟|点阵|热闹|然后|照些|照亮|照会|照住|照像|照准|照到|照办|照壁|照尖|照常|照护|照查|照样|照此|照玩|照生|照直|照相|照看|照眼|照着|照说|照请|照过|照进|照面|煮成|煮掉|煮汤|煮熟|煮肉|煮茶|煮食|煮饭|熊包|熊熊|熊猫|熊猴|熊眼|熊胆|熟习|熟了|熟到|熟地|熟字|熟念|熟思|熟点|熟知|熟肉|熟落|熟视|熟语|熟透|熟道|熟食|熟饭|熟鲜|燕京|燕北|燕国|燕地|燕子|燕沙|燕语|燕赵|燕都|燕食|燕鱼|爬入|爬到|爬山|爬树|爬满|爬行|爬高|爱乐|爱乡|爱动|爱国|爱家|爱幼|爱心|爱情|爱惜|爱意|爱护|爱教|爱校|爱河|爱物|爱玩|爱看|爱知|爱网|爱美|爱语|爸爸|牛角|物主|物事|物体|物像|物外|物情|物故|物种|物美|物色|物语|物象|牵住|牵入|牵到|牵动|牵张|牵念|牵手|牵拉|牵走|牵过|牵进|牵连|猴子|猴枣|猴王|玉井|玉体|玉叶|玉块|玉成|玉树|玉河|玉泉|玉照|玉米|玉色|玉花|玉门|玉露|玉面|玉音|玉食|王国|王孙|王家|王平|王座|王朝|王道|玩乐|玩伴|玩元|玩兴|玩具|玩到|玩吧|玩命|玩家|玩意|玩机|玩游|玩熟|玩物|玩玩|玩笑|玩耍|玩角|玩遍|玩钱|玩闹|玲星|玲玲|玲珑|珍珠|珠光|珠枣|珠江|珠泪|珠玉|珠珠|瓜分|瓜干|瓜时|瓜瓜|瓜肉|瓜豆|甜枣|甜柔|甜点|甜瓜|甜甜|甜美|甜言|甜音|甜食|甜香|生丁|生为|生事|生仔|生光|生分|生前|生动|生叶|生命|生地|生字|生平|生怕|生息|生情|生意|生成|生日|生机|生气|生沙|生点|生熟|生物|生生|生疑|生病|生相|生知|生端|生米|生肉|生色|生茶|生角|生身|生过|生还|生造|生面|生风|生食|生饭|生香|生鲜|甩到|甩动|甩干|甩开|甩掉|甩走|电令|电光|电动|电台|电告|电场|电声|电平|电广|电扇|电教|电文|电新|电暖|电机|电检|电棍|电椅|电气|电池|电灯|电玩|电珠|电眼|电网|电花|电荷|电视|电钟|电门|电鱼|疑为|疑义|疑念|疑意|疑点|疑端|疑问|疑阵|疑难|病体|病因|病害|病家|病床|病情|病成|病房|病故|病树|病着|病种|病象|百万|百乐|百事|百会|百元|百具|百分|百千|百台|百叶|百场|百块|百姓|百字|百官|百家|百床|百座|百张|百忙|百思|百成|百战|百所|百招|百支|百文|百方|百条|百样|百次|百泉|百点|百物|百病|百眼|百着|百种|百端|百米|百结|百色|百节|百花|百草|百行|百足|百遍|百道|百部|百门|百间|百颗|百首|百香|盒子|盒装|盒饭|直体|直到|直呼|直往|直快|直拉|直拍|直拨|直望|直条|直着|直经|直美|直落|直行|直观|直视|直角|直言|直说|直运|直进|直道|直露|直面|直音|直飞|相习|相互|相亲|相会|相伴|相信|相像|相册|相分|相别|相加|相告|相命|相国|相士|相声|相左|相干|相平|相当|相忘|相思|相惜|相成|相打|相护|相斗|相望|相机|相治|相消|相熟|相爱|相生|相看|相着|相知|相视|相角|相让|相许|相诉|相象|相近|相连|相遇|相间|相面|盼到|盼望|看么|看低|看住|看准|看到|看台|看吧|看场|看官|看家|看成|看护|看望|看样|看清|看点|看病|看相|看看|看着|看见|看视|看轻|看过|看透|看门|真为|真主|真义|真事|真会|真叶|真命|真圆|真地|真奇|真常|真平|真快|真怕|真情|真意|真所|真敢|真新|真正|真气|真熟|真爱|真珠|真直|真相|真真|真知|真空|真经|真美|真草|真行|真要|真言|真象|真身|真轻|真近|真远|真酷|真金|真难|真鲜|眼亮|眼光|眼到|眼前|眼尖|眼快|眼时|眼泡|眼泪|眼点|眼熟|眼珠|眼生|眼病|眼看|眼睛|眼红|眼脸|眼色|眼花|眼角|眼部|眼霜|着凉|着地|着床|着忙|着想|着意|着眼|着着|着色|着落|着装|着边|着迷|知事|知会|知命|知情|知方|知机|知照|知行|知言|知足|知过|知遇|知道|知青|知音|碧池|碧玉|碧眼|碧空|碧绿|碧色|碧草|碧落|秋事|秋令|秋冬|秋凉|秋分|秋初|秋千|秋叶|秋地|秋声|秋天|秋思|秋意|秋成|秋扇|秋晨|秋气|秋游|秋熟|秋种|秋粮|秋色|秋节|秋装|秋裤|秋霜|秋露|秋风|秋香|种别|种因|种地|种姓|种子|种树|种棉|种瓜|种种|种粮|种羊|种花|种草|种豆|种过|空义|空仔|空前|空包|空哥|空喜|空地|空场|空壳|空姐|空官|空床|空座|空当|空忙|空情|空想|空成|空战|空房|空文|空方|空条|空校|空椅|空气|空泡|空炮|空照|空盒|空相|空空|空落|空行|空言|空跑|空身|空运|空道|空钟|空门|空间|空降|空难|空飘|窗体|窗前|窗台|窗外|窗座|窗户|窗扇|窗机|窗花|窗门|端举|端午|端坐|端尖|端居|端平|端掉|端方|端机|端正|端点|端王|端直|端相|端节|端茶|端视|端门|端阳|端面|笑乐|笑地|笑场|笑声|笑意|笑星|笑气|笑笑|笑脸|笑言|笑语|笑闹|笑非|笑面|第一|第七|第周|第所|第次|第部|篮子|篮网|篮装|篮运|米加|米壳|米奇|米拉|米汤|米泉|米粮|米色|米面|米饭|粮所|粮棉|粮种|粮草|粮行|粮道|粮食|粽子|红专|红光|红净|红包|红叶|红场|红外|红娘|红字|红情|红教|红方|红星|红枣|红树|红样|红棉|红毛|红河|红点|红生|红眼|红红|红脸|红色|红花|红茶|红萍|红袍|红装|红角|红豆|红边|红运|红透|红遍|红铅|红门|红阳|红霞|红鱼|纯仔|纯净|纯平|纯情|纯棉|纯毛|纯清|纯然|纯熟|纯爱|纯直|纯真|纯种|纯红|纯纯|纯美|纯色|纯金|纯阳|纯音|纯风|细事|细分|细别|细叶|细声|细字|细心|细情|细想|细故|细条|细查|细毛|细沙|细浪|细点|细看|细粮|细细|细网|细腰|细节|细行|细观|细语|细说|细部|细高|织体|织地|织布|织成|织机|织物|织网|织花|织边|织造|织金|经义|经办|经国|经常|经意|经打|经文|经查|经洗|经直|经行|经过|经部|结为|结义|结亲|结伙|结伴|结体|结冰|结冻|结块|结平|结息|结成|结掉|结断|结晶|结果|结清|结满|结点|结结|结网|结舌|结节|结草|结言|结语|结过|结连|结霜|结露|网主|网事|网住|网具|网吧|网呼|网哥|网外|网姐|网忙|网情|网文|网机|网校|网游|网点|网眼|网篮|网网|网视|网迷|网间|网鱼|羊场|羊枣|羊毛|羊汤|羊眼|羊肉|羊舌|羊草|羊角|羊道|羊鱼|美专|美丽|美事|美体|美元|美光|美分|美加|美北|美国|美圆|美声|美字|美展|美意|美文|美方|美气|美满|美玉|美玲|美美|美色|美观|美言|美语|美金|美雪|美音|美食|翅膀|老虎|肉丁|肉体|肉冻|肉包|肉圆|肉干|肉机|肉条|肉样|肉汤|肉片|肉眼|肉红|肉羊|肉色|肉身|肉食|胆壮|胆寒|胆小|胆敢|胆机|胆气|胆色|胆落|胆道|脸相|脸红|脸色|脸部|脸面|腰包|腰眼|腰花|腰身|腰部|腰门|腰间|舌前|舌叶|舌头|舌尖|舌战|舌端|舌门|舌面|舌音|色光|色块|色当|色情|色拉|色样|色满|色相|色纯|色织|色胆|色迷|色香|色鬼|节义|节令|节会|节前|节圆|节士|节拍|节操|节支|节日|节时|节次|节气|节点|节瓜|节电|节结|节节|节行|节间|节食|花乡|花事|花会|花光|花台|花叶|花呢|花国|花娘|花展|花息|花房|花招|花掉|花朝|花朵|花树|花样|花江|花池|花汤|花消|花炮|花点|花王|花瓜|花生|花盒|花眼|花种|花空|花篮|花红|花经|花结|花脸|花色|花花|花茶|花草|花落|花被|花语|花边|花道|花都|花采|花钱|花露|花音|花饭|花香|茶乡|茶会|茶具|茶叶|茶场|茶坪|茶席|茶座|茶房|茶晶|茶树|茶水|茶汤|茶点|茶色|茶花|茶茶|茶行|茶道|茶钱|茶阳|茶青|茶食|茶饭|茶香|草体|草具|草包|草台|草叶|草地|草场|草坪|草字|草席|草成|草房|草样|草棉|草种|草草|草虾|草蛇|草行|草间|草食|草鱼|荷包|荷叶|荷池|荷色|荷花|荷荷|荷语|荷香|萍乡|落乡|落井|落令|落体|落入|落到|落单|落叶|落地|落坐|落座|落成|落掉|落泪|落点|落照|落空|落第|落网|落花|落草|落落|落进|落难|落雪|落雷|落霜|落霞|落音|落首|藏入|藏北|藏医|藏家|藏文|藏王|藏经|藏藏|藏袍|藏装|藏语|藏象|藏身|藏青|藏风|藏香|虎仔|虎气|虎王|虎胆|虎虎|虎视|虎跑|虎门|虎鞭|虾壳|虾池|虾米|虾肉|蚁王|蚁象|蚂蚁|蚊子|蚊香|蛇座|蛇王|蛇眼|蛇肉|蛇胆|蛇行|蛇足|蛇鞭|行为|行义|行乐|行事|行令|行会|行前|行动|行包|行医|行家|行当|行情|行房|行文|行时|行星|行李|行树|行检|行气|行点|行照|行相|行知|行空|行经|行色|行草|行藏|行行|行装|行走|行运|行进|行道|行部|行间|行风|袍哥|被动|被包|被单|被叫|被告|被子|被害|被疑|被装|装为|装入|装具|装到|装夹|装成|装机|装样|装满|装点|装熊|装病|装盒|装相|装笑|装装|装角|装过|装运|装进|装造|装酷|裤子|裤腰|裤装|西瓜|要为|要么|要义|要以|要到|要办|要命|要害|要点|要脸|要说|要道|要钱|要饭|观光|观台|观叶|观展|观念|观战|观星|观望|观查|观点|观照|观看|观色|观象|观门|观音|观风|观鱼|视为|视像|视听|视场|视检|视点|视窗|视网|视角|角孙|角斗|角美|角色|角落|角钱|角门|言义|言体|言声|言官|言念|言情|言教|言方|言行|言语|言说|让座|让茶|让路|讲义|讲习|讲到|讲古|讲台|讲席|讲座|讲情|讲成|讲清|讲点|讲经|讲讲|讲话|讲道|许国|许多|许字|许家|许成|许打|许次|许行|许许|许身|许道|许都|诉前|诉情|诉诉|诉说|诉请|诗会|诗体|诗兴|诗念|诗思|诗情|诗意|诗文|诗织|诗经|诗节|诗草|诗行|诗风|语义|语体|语声|语意|语支|语文|语方|语次|语气|语病|语种|语言|语语|语象|语音|语风|说动|说古|说情|说教|说话|说道|请入|请到|请吃|请命|请战|请拨|请教|请进|请问|请降|豆包|豆叶|豆壳|豆子|豆沙|豆种|豆花|豆角|豆豆|豆象|豆青|豆面|象声|象拔|象样|象生|象眼|贝壳|走低|走光|走入|走到|走动|走台|走字|走往|走掉|走时|走样|走气|走点|走眼|走红|走色|走走|走路|走过|走运|走近|走进|走遍|走道|走露|走高|赵国|赵家|赶入|赶到|赶办|赶场|赶往|赶忙|赶快|赶成|赶洗|赶点|赶着|赶羊|赶走|赶赶|赶跑|赶过|赶进|赶造|足以|足尖|足已|足校|足球|足色|足足|足轻|足部|足金|足音|足食|跑光|跑动|跑官|跑掉|跑操|跑步|跑电|跑跑|跑遍|跑道|跑面|跟住|跟到|跟前|跟包|跟斗|跟着|跟过|跟进|跟部|跟风|踢打|踢掉|踢球|踢走|踢踢|踢进|踢门|踢飞|蹦床|蹦跳|蹦蹦|蹦高|身为|身事|身体|身分|身外|身家|身居|身故|身教|身条|身相|身着|身经|身边|身高|躲藏|轻体|轻吹|轻声|轻快|轻拉|轻拍|轻拨|轻放|轻暖|轻柔|轻气|轻洗|轻浮|轻点|轻生|轻装|轻视|轻言|轻身|轻轻|轻音|轻风|轻飘|边地|边壁|边外|边房|边检|边玩|边角|边边|边远|边门|边间|边音|边鱼|过为|过些|过亮|过入|过冬|过凉|过分|过到|过午|过圆|过场|过年|过往|过意|过房|过所|过招|过时|过晚|过望|过柔|过气|过河|过电|过眼|过细|过节|过过|过透|过道|过门|过闷|过饱|迈入|迈动|迈古|迈往|迈拉|迈步|迈着|迈过|迈进|运七|运体|运入|运到|运动|运单|运命|运往|运思|运星|运气|运河|运粮|运行|运走|运进|运道|运飞|近些|近亲|近前|近古|近因|近地|近场|近处|近情|近战|近支|近照|近百|近观|近视|近近|还为|还乡|还以|还席|还怕|还有|还望|还清|还着|还织|还行|还要|还过|还阳|这么|这事|这些|这他|这伙|这双|这周|这场|这块|这家|这方|这时|这条|这样|这次|这点|这病|这种|这篮|这行|这身|这边|这部|这里|这间|这面|进些|进京|进入|进到|进前|进场|进士|进展|进村|进来|进校|进气|进汤|进网|进藏|进行|进言|进身|进过|进进|进门|进食|进香|远亲|远别|远古|远房|远方|远望|远游|远点|远端|远行|远视|远角|远走|远足|远近|远远|远道|远门|远非|连义|连些|连住|连体|连入|连到|连加|连动|连吃|连坐|连声|连干|连平|连忙|连成|连战|连打|连拨|连捧|连放|连望|连江|连治|连珠|连生|连着|连种|连空|连结|连网|连花|连踢|连身|连过|连运|连进|连远|连连|连部|连采|连阳|连降|连音|迟到|迟疑|迟迟|迷乱|迷住|迷到|迷思|迷汤|迷藏|迷走|迷路|迷迷|迷阵|迷香|逃光|逃入|逃到|逃命|逃家|逃席|逃往|逃掉|逃生|逃走|逃跑|逃过|逃进|逃难|透亮|透光|透入|透平|透支|透明|透气|透照|透空|透视|透过|透进|透透|透露|透风|造像|造册|造句|造字|造成|造次|造爱|造物|造端|遇事|遇到|遇害|遇秋|遇过|遇难|遇鬼|遍体|遍地|遍找|遍身|道义|道光|道具|道别|道喜|道场|道士|道奇|道家|道床|道情|道教|道经|道行|道袍|道观|道路|道门|那么|那些|那伙|那双|那国|那场|那块|那家|那时|那晚|那条|那样|那次|那种|那行|那身|那边|那部|那里|那间|部会|部分|部落|部门|部首|都乐|都是|都江|都行|酷仔|酷到|酷哥|酷寒|酷暑|酷爱|酷网|酷酷|采为|采住|采光|采到|采办|采地|采声|采摘|采暖|采样|采珠|采种|采色|采花|采茶|采行|采诗|采过|采采|采金|采风|采食|金主|金乡|金井|金像|金元|金光|金具|金台|金叶|金国|金地|金块|金声|金字|金家|金平|金成|金文|金斗|金方|金星|金条|金枣|金毛|金江|金汤|金沙|金河|金泉|金猴|金玉|金瓜|金生|金盒|金相|金碧|金秋|金色|金节|金花|金蛇|金行|金袍|金角|金言|金诗|金象|金身|金边|金近|金都|金金|金钟|金钱|金门|金阳|金难|金音|金风|金鱼|钟会|钟体|钟声|钟座|钟情|钟意|钟点|钟爱|钟行|钟面|钱包|钱币|钱物|钱粮|铅块|铅字|铅条|铅珠|铅直|铅笔|长江|长袍|门丁|门前|门叶|门外|门房|门扇|门斗|门机|门点|门生|门窗|门第|门脸|门边|门道|门门|门面|门风|门首|间体|间壁|间孙|间断|间种|间色|间运|闷住|闷声|闷棍|闷气|闷热|闷闷|闷雷|闹事|闹场|闹声|闹房|闹气|闹病|闹钟|闹鬼|阳光|阳具|阳台|阳坪|阳平|阳文|阳新|阳春|阳气|阳江|阳池|阳河|阳泉|阳物|阳电|阳间|阳阳|阳面|阳高|阴亲|阴令|阴凉|阴包|阴地|阴天|阴寒|阴干|阴平|阴文|阴晴|阴柔|阴毛|阴气|阴沉|阴河|阴电|阴笑|阴角|阴进|阴道|阴部|阴门|阴间|阴阳|阴阴|阴面|阴风|阴鬼|阵前|阵地|阵阵|阵雪|阵风|降为|降低|降入|降到|降官|降息|降成|降暑|降气|降点|降生|降落|降雪|降霜|降香|难为|难事|难以|难住|难保|难分|难办|难吃|难听|难当|难忘|难治|难点|难看|难经|难色|难行|难言|难说|难过|难进|难逃|难遇|难道|雪亮|雪具|雪地|雪场|雪害|雪战|雪朵|雪条|雪种|雪节|雪花|雪荷|雪青|雷体|雷光|雷动|雷北|雷声|雷害|雷池|雷猴|雷电|雷网|雷观|雷雨|雷音|雷鬼|霜冻|霜叶|霜害|霜寒|霜晨|霜花|霜降|霜雪|霜露|霞光|霞照|露体|露光|露台|露地|露水|露点|露珠|露相|露脸|露露|露面|露风|青光|青叶|青官|青家|青文|青春|青杨|青枣|青气|青江|青河|青物|青瓜|青百|青眼|青空|青羊|青色|青花|青茶|青草|青藏|青虾|青蛇|青豆|青阳|青霜|青青|青风|青鱼|非也|非再|非分|非命|非常|非当|非往|非战|非晶|非此|非然|非爱|非经|非行|非要|非诉|非跑|非过|非门|非难|非非|面会|面光|面具|面前|面包|面北|面告|面壁|面广|面无|面朝|面条|面汤|面点|面熟|面生|面相|面红|面网|面色|面茶|面角|面请|面部|面霜|面面|面食|面首|鞭打|鞭毛|鞭炮|鞭蛇|音义|音乐|音像|音准|音分|音场|音息|音拍|音色|音节|音视|音部|音高|颜色|风习|风光|风凉|风动|风吹|风声|风害|风寒|风干|风情|风扇|风操|风斗|风机|风气|风池|风沙|风浪|风物|风电|风色|风行|风道|风采|风门|风雪|风雷|风霜|风风|飘到|飘动|飘展|飘往|飘摇|飘柔|飘浮|飘游|飘然|飘红|飘落|飘走|飘过|飘进|飘远|飘雪|飘面|飘风|飘飘|飘飞|飘香|飞低|飞入|飞到|飞动|飞地|飞往|飞快|飞成|飞机|飞泉|飞直|飞眼|飞红|飞经|飞花|飞落|飞虎|飞蚁|飞行|飞语|飞跑|飞踢|飞身|飞过|飞进|飞雪|飞雷|飞音|飞鱼|食具|食块|食物|食盒|食相|食篮|食米|食粮|食肉|食草|食言|食道|饭前|饭时|饭盒|饭篮|饭豆|饭钱|饭食|饱以|饱暖|饱满|饱经|饱足|饱食|饱饱|首七|首义|首体|首先|首册|首分|首台|首告|首场|首声|首字|首家|首席|首座|首张|首当|首战|首所|首招|首支|首方|首条|首次|首相|首着|首种|首端|首节|首行|首要|首角|首道|首部|首都|首金|首门|首间|首面|首颗|首飞|香主|香会|香包|香台|香叶|香干|香气|香江|香汤|香河|香泉|香瓜|香甜|香盒|香米|香肉|香舌|香花|香茶|香草|香都|香钱|香雪|香风|香香|香鱼|高专|高举|高义|高乐|高井|高会|高低|高兴|高分|高医|高古|高台|高呼|高地|高士|高声|高官|高家|高寒|高居|高干|高平|高息|高成|高招|高教|高新|高村|高树|高校|高检|高棉|高欢|高气|高汤|高清|高炮|高点|高照|高空|高端|高节|高行|高要|高观|高足|高迈|高远|高门|高阳|高难|高青|高音|高飞|高高|鬼呀|鬼方|鬼气|鬼物|鬼王|鬼脸|鬼节|鬼门|鬼鬼|鱼主|鱼乐|鱼体|鱼具|鱼冻|鱼台|鱼叶|鱼场|鱼块|鱼村|鱼池|鱼汤|鱼泡|鱼珠|鱼生|鱼眼|鱼种|鱼端|鱼篮|鱼网|鱼翅|鱼肉|鱼腰|鱼花|鱼虾|鱼装|鱼道|鱼雷|鱼露|鱼食|鱼鲜|鲜亮|鲜叶|鲜汤|鲜红|鲜美|鲜肉|鲜花|鲜草|鲜虾|鲜食|鲜鱼|鲜鲜|鹿场|鹿泉|鹿肉|鹿角".split("|");
+COMMON_WORDS.forEach(function(w){ wordSet[w]=true; });
+"天气|天上|天下|今天|明天|昨天|人们|大人|小人|男人|女人|老人|好人|我们|你们|他们|它们|一个|一天|一年|一月|一起|一样|二月|三月|四月|五月|六月|七月|八月|九月|十月|上学|上山|上面|上去|上来|下山|下面|下去|下来|下雨|下雪|门口|开门|关门|耳朵|耳机|目光|目的|双手|小手|大手|车站|站立|日子|日月|月亮|月光|大山|小山|山水|山川|开水|喝水|火车|火山|田地|水田|六月|八个|九个|十个|妈妈|爸爸|大小|大山|小马|木马|马路|走路|土地|土里|书本|本子|学习|学生|班级|年级|名字|姓名|弟弟|哥哥|画画|图画|下棋|积木|木头|树木|词语|词句|句子|儿子|女儿|桌子|书桌|白纸|纸张|读书|读字|书包|课本|鸭子|乌云|乌鸦|星期|数学|数字|写字|书写|白色|白云|白菜|青菜|西瓜|西边|水果|果子|小鸟|小小|小桥|大桥|河流|流水|柳树|柳条|开心|开门|夜晚|夜里|蓝天|蓝色|白云|云朵|草原|原野|自己|自从|火车|汽车|昨天|今天|明天|今年|明年|新年|黄色|黄瓜|一片|片片|从前|从来|回来|来去|南方|南边|可以|可是|莲花|莲子|游戏|戏水|东方|东边|好的|我的|小鸡|公鸡|竹子|竹林|门牙|牙齿|用心|有用|几个|步行|跑步|参加|参观|小鸟|大鸟|不是|就是|青蛙|夏天|夏日|皮球|皮毛|就是|就好|男女|男生|女生|女孩子|关门|关心|正好|正反|反面|先行|先后|后面|后来|里面|内里|对面|对子|歌声|唱歌|下雨|雨天|虫子|小虫|绿色|绿叶|桃子|桃花|力气|用力|尘土|灰尘|众人|群众|树林|森林|不是|不好|开心|心意|尺子|作业|作文|作业|课业|铅笔|毛笔|小刀|刀子|宝贝|宝物|宝贝|贝壳|多少|少数|上课|课文|早上|早晨|上升|升旗|国旗|红旗|中国|中间|我们|你们|起床|起来|多少|多么|方向|向来|立正|站立|老师|老人|老师|教师|工厂|工人|工厂|厂长|医院|院子|卫生|卫兵|小船|船头|弯腰|弯弯|儿子|女儿|两个|两边|木头|头上|在家|现在|家里|里面|闪亮|闪光|看见|见面|影子|电影|黑色|黑夜|小狗|狗熊|它们|它家|你好|好友|朋友|友爱|一件|事件|没有|有无|和好|和气|做事|做工|又是|又来|人才|刚才|能干|能够|爷爷|奶奶|叔叔|妹妹|姐姐|对比|比赛|尾巴|巴掌|是谁|谁家|长短|长大|长短|短小|一把|把手|雨伞|伞下|兔子|小兔|最好|最后|公鸡|公开|喝水|喝茶|一只|只有|到处|处处|石头|石子|出去|出来|办法|方法|彩色|彩虹|一半|半天|请问|问好|回家|回来|回答|答应|很久|久远|更好|更加|小牛|牛羊|爪子|脚爪|拼音|拼图".split("|").forEach(function(w){ wordSet[w]=true; });
+function canForm(a,b){ return !!(wordSet[a+b]||wordSet[b+a]); }
+function charDistractors(w, pool, mode){
+  var similar=(shapeMap[w.c]||[]).filter(function(c){return byChar[c];});
+  var sameBase=WORDS.filter(function(x){ return x[0]!==w.c && parsePy(x[1]).base===parsePy(w.py).base; }).map(function(x){return x[0];});
+  var sameInit=WORDS.filter(function(x){ return x[0]!==w.c && parsePy(x[1]).base[0]===parsePy(w.py).base[0]; }).map(function(x){return x[0];});
+  var inPool=function(c){ return pool.indexOf(c)>=0; };
+  var ordered=[].concat(
+    shuffle(similar.filter(inPool)), shuffle(sameBase.filter(inPool)), shuffle(pool),
+    shuffle(similar), shuffle(sameBase), shuffle(sameInit.filter(inPool)),
+    shuffle(WORDS.map(function(x){return x[0];})));
+  var out=[];
+  for(var i=0;i<ordered.length && out.length<3;i++){
+    var c=ordered[i];
+    if(c===w.c || out.indexOf(c)>=0) continue;
+    if(mode==="listen" && byChar[c].py===w.py) continue;               /* 同音字听音会混淆 */
+    if(mode==="word" && (canForm(w.c,c) || COMBINABLE.indexOf(c)>=0)) continue;
+    out.push(c);
+  }
+  return out;
+}
+
+/* ===== SVG characters ===== */
+function robotSVG(){
+  return '<svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">'
+  +'<line x1="60" y1="8" x2="60" y2="24" stroke="#ffd75e" stroke-width="5" stroke-linecap="round"/>'
+  +'<circle cx="60" cy="9" r="7" fill="#ffd75e"/>'
+  +'<rect x="24" y="24" width="72" height="56" rx="18" fill="#4da3ff"/>'
+  +'<rect x="24" y="24" width="72" height="56" rx="18" fill="none" stroke="#bfe0ff" stroke-width="3"/>'
+  +'<circle cx="45" cy="48" r="8" fill="#fff"/><circle cx="75" cy="48" r="8" fill="#fff"/>'
+  +'<circle cx="45" cy="49" r="4" fill="#14245e"/><circle cx="75" cy="49" r="4" fill="#14245e"/>'
+  +'<path d="M46 66 Q60 76 74 66" stroke="#14245e" stroke-width="4" fill="none" stroke-linecap="round"/>'
+  +'<circle cx="33" cy="60" r="5" fill="#ffb3c7"/><circle cx="87" cy="60" r="5" fill="#ffb3c7"/>'
+  +'<rect x="38" y="82" width="44" height="26" rx="10" fill="#2f6fd6"/>'
+  +'<path d="M60 90 l3.2 6.5 7.1 1 -5.1 5 1.2 7.1 -6.4 -3.4 -6.4 3.4 1.2 -7.1 -5.1 -5 7.1 -1z" fill="#ffd75e"/>'
+  +'<rect x="12" y="84" width="24" height="12" rx="6" fill="#4da3ff" transform="rotate(-24 24 90)"/>'
+  +'<rect x="84" y="84" width="26" height="12" rx="6" fill="#4da3ff" transform="rotate(14 97 90)"/>'
+  +'<rect x="104" y="82" width="14" height="9" rx="3" fill="#ffb03d"/>'
+  +'</svg>';
+}
+function monsterSVG(kind){
+  var body = kind==="boss" ? "#e5484d" : kind==="elite" ? "#b06bff" : "#37b86b";
+  var belly = kind==="boss" ? "#ffb3b3" : kind==="elite" ? "#e3ccff" : "#b8f0cd";
+  return '<svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">'
+  +'<path d="M28 34 Q16 12 34 8 Q40 22 42 30z" fill="#ffd75e"/>'
+  +'<path d="M92 34 Q104 12 86 8 Q80 22 78 30z" fill="#ffd75e"/>'
+  +'<ellipse cx="60" cy="68" rx="44" ry="46" fill="'+body+'"/>'
+  +'<ellipse cx="60" cy="86" rx="26" ry="24" fill="'+belly+'"/>'
+  +'<circle cx="44" cy="54" r="11" fill="#fff"/><circle cx="76" cy="54" r="11" fill="#fff"/>'
+  +'<circle cx="46" cy="56" r="5.5" fill="#14245e"/><circle cx="74" cy="56" r="5.5" fill="#14245e"/>'
+  +'<path d="M34 40 L52 46 M86 40 L68 46" stroke="#14245e" stroke-width="4" stroke-linecap="round"/>'
+  +'<path d="M42 78 Q60 90 78 78 L74 88 L66 80 L60 89 L54 80 L46 88z" fill="#fff"/>'
+  +'<ellipse cx="24" cy="76" rx="10" ry="16" fill="'+body+'" transform="rotate(24 24 76)"/>'
+  +'<ellipse cx="96" cy="76" rx="10" ry="16" fill="'+body+'" transform="rotate(-24 96 76)"/>'
+  +'</svg>';
+}
+var SPEAKER_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 26 h10 l16 -14 v40 L20 38 H10z" fill="#bfe0ff"/><path d="M44 22 q8 10 0 20 M50 16 q12 16 0 32" stroke="#ffd75e" stroke-width="5" fill="none" stroke-linecap="round"/></svg>';
+
+/* ===== screens ===== */
+function show(name){
+  ["home","game","result","book","parent"].forEach(function(n){
+    $("screen-"+n).classList.toggle("active", n===name);
+  });
+  document.body.classList.toggle("game-mode", name==="game");
+  window.scrollTo(0,0);
+}
+function masteredInBatch(b){
+  return batchChars(b).filter(function(c){ return S.mastered.indexOf(c)>=0; }).length;
+}
+function batchUnlocked(b){ return b===0 || masteredInBatch(b-1)>=UNLOCK_NEED || masteredInBatch(b)>0; }
+function renderHome(){
+  $("masteredNum").textContent=S.mastered.length;
+  $("totalNum").textContent=TOTAL;
+  $("bankLine").textContent="上册 "+UP_COUNT+" 字 · 下册 "+DOWN_COUNT+" 字 · 两册重复的 "+OVERLAP_COUNT+" 字只算一次，共 "+TOTAL+" 字";
+  $("masteredBar").style.width=Math.round(S.mastered.length/TOTAL*100)+"%";
+  var bc=Object.keys(S.book).length;
+  $("bookCnt").textContent = bc? "（"+bc+"个字）" : "";
+  $("soundBtn").textContent = S.soundOn ? "🔊 声音：开" : "🔇 声音：关";
+  document.querySelectorAll("#modeRow .mode").forEach(function(el){
+    el.classList.toggle("sel", el.getAttribute("data-mode")===S.mode);
+  });
+  var grid=$("planetGrid"); grid.innerHTML="";
+  for(var b=0;b<BATCH_COUNT;b++){
+    (function(b){
+      var chars=batchChars(b), un=batchUnlocked(b), m=masteredInBatch(b);
+      var btn=document.createElement("button");
+      btn.className="planet"+(un?"":" locked");
+      btn.innerHTML='<span class="lock">'+(un?"🚀":"🔒")+'</span>'
+        +'<div class="pt">'+PLANET_NAMES[b]+'</div>'
+        +'<div class="pd">'+planetTerm(b)+' · <span class="hanzi">'+chars[0]+" … "+chars[chars.length-1]+'</span> · 共'+chars.length+'字<br>'
+        +(un ? ("已认识 <b style='color:#ffd75e'>"+m+"</b> 个，点我出发！")
+             : ("先在"+PLANET_NAMES[b-1]+"认识满"+UNLOCK_NEED+"个字解锁"))+'</div>';
+      btn.onclick=function(){
+        if(!un){ sfx("wrong"); speak("这颗星球还没解锁。先去上一颗星球，认识"+UNLOCK_NEED+"个字吧。"); return; }
+        sfx("click"); startGame({batch:b, mode:S.mode});
+      };
+      grid.appendChild(btn);
+    })(b);
+  }
+  var bg=$("badgeGrid"); bg.innerHTML="";
+  BADGES.forEach(function(bd){
+    var got=S.badges.indexOf(bd.id)>=0;
+    var d=document.createElement("div");
+    d.className="badge"+(got?" got":"");
+    d.innerHTML='<div class="bi">'+bd.icon+'</div><div class="bt">'+bd.name+'</div><div class="bd">'+bd.desc+'</div>';
+    bg.appendChild(d);
+  });
+}
+
+/* ===== game ===== */
+var G=null;
+function startGame(opts){
+  newBadgesThisGame=[];
+  var pool, total=QUESTIONS, fromBook=!!opts.fromBook;
+  if(fromBook){
+    pool=Object.keys(S.book);
+    if(!pool.length) return;
+    total=Math.min(QUESTIONS, pool.length);
+  }else{
+    pool=batchChars(opts.batch);
+  }
+  var targets=shuffle(pool).slice(0,total);
+  G={ batch:opts.batch||0, mode:opts.mode||S.mode, fromBook:fromBook, pool:pool,
+      targets:targets, total:total, idx:0, score:0, combo:0, maxCombo:0,
+      shields:3, energy:0, correct:0, answered:0, bossHP:0, bossActive:false,
+      locked:false, paused:false, remaining:TIME_LIMIT, timerId:null, cur:null, curMode:null, finished:false };
+  show("game");
+  nextQuestion();
+}
+function questionKind(){
+  if(G.total===QUESTIONS && G.idx===7) return "elite";
+  if(G.total===QUESTIONS && G.idx===G.total-1) return "boss";
+  return "normal";
+}
+function nextQuestion(){
+  if(G.finished) return;
+  if(G.idx>=G.total && !G.bossActive){ finishGame(); return; }
+  var kind = G.bossActive ? "boss" : questionKind();
+  if(kind==="boss" && !G.bossActive){ G.bossActive=true; G.bossHP=2; }
+  var ch = G.targets[Math.min(G.idx,G.total-1)];
+  /* boss retries / second hit use a fresh char */
+  if(G.bossActive && G._bossSeen) ch=shuffle(G.pool.filter(function(c){return c!==G._bossChar;}))[0]||ch;
+  var w=byChar[ch];
+  G.cur=w; G.curKind=kind; G.locked=false; G.remaining=TIME_LIMIT;
+  G.curMode = G.fromBook ? ["listen","pinyin","word"][Math.floor(Math.random()*3)] : G.mode;
+  renderQuestion(w, kind);
+  startTimer();
+}
+function renderQuestion(w, kind){
+  $("qNo").textContent="第"+Math.min(G.idx+1,G.total)+"/"+G.total+"题";
+  $("scoreVal").textContent=G.score;
+  $("comboChip").style.display = G.combo>=2 ? "" : "none";
+  $("comboVal").textContent=G.combo;
+  renderShields(); renderEnergy();
+  var m=$("monster");
+  m.className="monster"+(kind!=="normal"?" "+kind:"");
+  m.innerHTML=monsterSVG(kind);
+  m.style.left=""; m.style.right="16px";
+  var tag=$("monsterTag");
+  tag.className="monster-tag"+(kind!=="normal"?" "+kind:"");
+  tag.textContent = kind==="boss" ? "👑 BOSS怪兽 · 还剩"+G.bossHP+"格血" : kind==="elite" ? "⭐ 精英怪兽 · 双倍分数" : "小怪兽来了！";
+  $("timerFill").style.width="100%"; $("timerFill").className="";
+  $("laser").classList.remove("fire");
+  $("gameRobot").classList.remove("shoot");
+
+  var qb=$("questionBox"), ob=$("optionsBox");
+  qb.innerHTML=""; ob.innerHTML="";
+  var opts=[];
+  if(G.curMode==="listen"){
+    qb.innerHTML='<div class="ask">👂 仔细听，选出听到的汉字</div>'
+      +'<button class="speak-btn" id="replayBtn">'+SPEAKER_SVG+'<span>点我重听</span></button>'
+      +'<div class="hint-line" id="hintLine"></div>'
+      +'<button class="hint-btn" id="hintBtn">听不清？看拼音提示</button>';
+    $("replayBtn").onclick=function(){ sfx("click"); if(!speakChar(w.c)) showHint(w); };
+    $("hintBtn").onclick=function(){ showHint(w); };
+    opts=shuffle([w.c].concat(charDistractors(w,G.pool,"listen"))).map(function(c){return {v:c,label:c,cls:"hanzi"};});
+    setTimeout(function(){ if(G && G.cur===w && !G.locked){ if(!speakChar(w.c)) showHint(w); } },350);
+  }else if(G.curMode==="pinyin"){
+    qb.innerHTML='<div class="ask">这个字读什么？选正确的拼音</div>'
+      +'<button class="big-char hanzi" id="bigChar">'+w.c+'</button>'
+      +'<div class="tap-tip">点一点大字，可以听读音</div>';
+    $("bigChar").onclick=function(){ speakChar(w.c); };
+    opts=shuffle([w.py].concat(pinyinDistractors(w))).map(function(p){return {v:p,label:p,cls:"py"};});
+  }else{
+    var pat = w.word[0]===w.c ? w.c+'<span class="blank">＿</span>' : '<span class="blank">＿</span>'+w.word[1];
+    if(w.word.length>2) pat=w.c+'<span class="blank">＿</span>';
+    qb.innerHTML='<div class="ask">🧩 选一个字，和它组成词语</div>'
+      +'<div class="big-char hanzi">'+pat+'</div>'
+      +'<div class="tap-tip">「'+w.c+'」的好朋友是谁呢？</div>';
+    var partner = w.word[0]===w.c ? w.word[1] : w.word[0];
+    opts=shuffle([partner].concat(charDistractors(w,G.pool,"word"))).map(function(c){return {v:c,label:c,cls:"hanzi"};});
+    G._partner=partner;
+  }
+  opts.forEach(function(o){
+    var b=document.createElement("button");
+    b.className="opt "+o.cls; b.textContent=o.label; b.setAttribute("data-v",o.v);
+    b.onclick=function(){ choose(o.v,b); };
+    ob.appendChild(b);
+  });
+}
+function showHint(w){
+  var h=$("hintLine"); if(h) h.textContent="拼音提示："+w.py;
+}
+function renderShields(){
+  var s=""; for(var i=0;i<3;i++) s+='<span class="'+(i<G.shields?"":"off")+'">❤️</span>';
+  $("shieldVal").innerHTML=s;
+}
+function renderEnergy(){
+  $("energyFill").style.width=G.energy+"%";
+  $("ultBtn").disabled = G.energy<100 || G.locked || G.paused;
+  $("ultBtn").textContent = G.energy>=100 ? "⚡大招！" : "大招 "+G.energy+"%";
+}
+function startTimer(){
+  stopTimer();
+  var last=Date.now();
+  G.timerId=setInterval(function(){
+    if(!G || G.paused || G.locked) { last=Date.now(); return; }
+    var now=Date.now(); G.remaining-=(now-last); last=now;
+    var pct=Math.max(0,G.remaining/TIME_LIMIT*100);
+    var fill=$("timerFill"); fill.style.width=pct+"%";
+    fill.className = pct<30 ? "warn" : "";
+    var m=$("monster");
+    var arenaW=$("arena").clientWidth||340;
+    var startX=arenaW-120, endX=118;
+    var x=endX+(startX-endX)*(G.remaining/TIME_LIMIT);
+    m.style.right="auto"; m.style.left=Math.max(endX,Math.min(startX,x))+"px";
+    if(G.remaining<=0){ stopTimer(); onTimeout(); }
+  },80);
+}
+function stopTimer(){ if(G && G.timerId){ clearInterval(G.timerId); G.timerId=null; } }
+function correctValue(){
+  if(G.curMode==="pinyin") return G.cur.py;
+  if(G.curMode==="word") return G._partner;
+  return G.cur.c;
+}
+function choose(v, btn){
+  if(!G || G.locked || G.paused) return;
+  answer(v===correctValue(), false, btn);
+}
+function onTimeout(){
+  if(!G || G.locked) return;
+  answer(false, true, null);
+}
+var PRAISE=["太棒了！","答对啦，陈舒阳真厉害！","好样的！","怪兽被打跑啦！","你认识这个字！","超级棒！"];
+function answer(isRight, isTimeout, btn){
+  G.locked=true; stopTimer();
+  var w=G.cur, day=touchDay();
+  if(G.curKind==="boss"){ G._bossSeen=true; G._bossChar=w.c; }
+  G.answered++; S.totalAnswered++; day.a++;
+  S.modeStats[G.curMode].a++;
+  document.querySelectorAll("#optionsBox .opt").forEach(function(el){
+    el.disabled=true;
+    if(el.getAttribute("data-v")===correctValue()) el.classList.add("right");
+    else if(btn && el===btn) el.classList.add("wrong");
+    else el.classList.add("dim");
+  });
+  var fb=$("feedback");
+  if(isRight){
+    G.correct++; S.totalCorrect++; day.c++; S.modeStats[G.curMode].c++;
+    G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo);
+    if(G.combo>=5) award("combo5");
+    var pts = G.curKind==="elite" ? 20 : G.curKind==="boss" ? 30 : 10;
+    pts += Math.min(10,(G.combo-1)*2);
+    G.score+=pts;
+    G.energy=Math.min(100,G.energy+25);
+    if(S.mastered.indexOf(w.c)<0) S.mastered.push(w.c);
+    if(S.book[w.c]) delete S.book[w.c];
+    sfx("shoot"); setTimeout(function(){sfx("right");},120);
+    fireLaser();
+    var m=$("monster");
+    if(G.curKind==="boss" && G.bossHP>1){
+      G.bossHP--; G._bossFirstDone=true; G._bossChar=w.c;
+      m.classList.add("shake");
+      showFeedback(false,"💥 打中Boss啦！",w,"Boss还剩1格血，再答对一题就能打败它！");
+    }else{
+      m.classList.add("hit");
+      if(G.curKind==="boss"){ G.bossActive=false; G.bossHP=0; }
+      showFeedback(false,"🎉 "+PRAISE[Math.floor(Math.random()*PRAISE.length)],w,"+"+pts+"分"+(G.combo>=2?" · 连击"+G.combo+"！":""));
+    }
+  }else{
+    G.combo=0; G.shields--;
+    S.book[w.c]=(S.book[w.c]||0)+1; S.hadBook=true;
+    S.wrongCounts[w.c]=(S.wrongCounts[w.c]||0)+1;
+    sfx("wrong");
+    $("monster").classList.add("shake");
+    showFeedback(true, isTimeout?"⏰ 时间到啦":"💪 没关系，记住它", w,
+      "正确答案是「"+w.c+"」，"+w.word+"的"+w.c+"。这个字已经放进生字本啦。");
+    speak("正确答案是"+w.c+"。"+w.word+"的"+w.c+"。");
+  }
+  $("scoreVal").textContent=G.score;
+  $("comboChip").style.display=G.combo>=2?"":"none"; $("comboVal").textContent=G.combo;
+  renderShields(); renderEnergy();
+  checkBadges(); save();
+  var delay=isRight?1500:2600;
+  setTimeout(function(){
+    fb.classList.remove("show");
+    if(!G || G.finished) return;
+    if(G.shields<=0){ finishGame(); return; }
+    if(!(G.curKind==="boss" && G.bossActive && isRight && G.bossHP===1 && G.idx>=G.total-1)){
+      /* advance unless boss needs its second hit at the last slot */
+    }
+    if(G.bossActive){
+      if(G.idx<G.total-1) G.idx++;
+      /* stay on boss until defeated */
+    }else{
+      G.idx++;
+    }
+    if(G.idx>=G.total && !G.bossActive){ finishGame(); return; }
+    nextQuestion();
+  },delay);
+}
+function fireLaser(){
+  var laser=$("laser"), arena=$("arena"), m=$("monster");
+  var mx=m.offsetLeft||220;
+  laser.style.width=Math.max(40,mx-96)+"px";
+  laser.classList.remove("fire"); void laser.offsetWidth; laser.classList.add("fire");
+  var bot=$("gameRobot"); bot.classList.remove("shoot"); void bot.offsetWidth; bot.classList.add("shoot");
+}
+function showFeedback(bad,title,w,msg){
+  var fb=$("feedback");
+  fb.className="feedback show"+(bad?" bad":"");
+  fb.innerHTML='<div class="fb-title">'+esc(title)+'</div>'
+    +'<div class="fb-char hanzi">'+w.c+'</div>'
+    +'<div class="fb-py">'+w.py+'</div>'
+    +'<div class="fb-word hanzi">'+w.word+'</div>'
+    +'<div class="fb-msg">'+esc(msg)+'</div>';
+}
+function finishGame(){
+  if(!G || G.finished) return;
+  G.finished=true; stopTimer();
+  try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
+  var total=G.total, acc=G.answered? G.correct/G.answered : 0;
+  var perfect = total===QUESTIONS && G.correct===total && G.answered===total;
+  if(perfect) award("perfect");
+  checkBadges(); save();
+  var stars = G.shields<=0 ? (acc>=0.5?1:0) : acc>=0.9?3 : acc>=0.7?2 : acc>=0.5?1 : 0;
+  var rank = stars===3?"🏅 汉字小博士":stars===2?"⚔️ 识字小勇士":stars===1?"🌱 认字小能手":"💪 继续加油小英雄";
+  $("resultStars").innerHTML=[1,2,3].map(function(i){
+    return '<span class="'+(i<=stars?"":"off")+'">⭐</span>';
+  }).join("");
+  $("resultTitle").textContent = G.shields<=0 ? "护盾用完啦，陈舒阳" : perfect ? "满分！陈舒阳太厉害了！" : "战斗结束，陈舒阳真棒！";
+  $("resultRank").textContent=rank;
+  $("resultLine").innerHTML="答对 <b>"+G.correct+"</b> / "+G.answered+" 题 · 得分 <b>"+G.score+"</b> 分"
+    +"<br>最高连击 "+G.maxCombo+" · 已经认识 "+S.mastered.length+" 个汉字啦";
+  $("resultBadges").innerHTML=newBadgesThisGame.map(function(b){
+    return '<div class="new-badge">'+b.icon+' 新徽章：<b>'+b.name+'</b>（'+b.desc+'）</div>';
+  }).join("");
+  sfx("win");
+  speak(perfect?"满分！陈舒阳太厉害了！":"战斗结束，陈舒阳真棒！");
+  show("result");
+}
+
+/* ===== book & parent ===== */
+function renderBook(){
+  var chars=Object.keys(S.book).sort(function(a,b){return (S.book[b]||0)-(S.book[a]||0);});
+  var grid=$("bookGrid"); grid.innerHTML="";
+  $("bookEmpty").style.display=chars.length?"none":"";
+  $("bookPracticeBtn").style.display=chars.length?"":"none";
+  chars.forEach(function(c){
+    var w=byChar[c]; if(!w) return;
+    var b=document.createElement("button");
+    b.className="book-item";
+    b.innerHTML='<div class="bc hanzi">'+c+'</div><div class="bp">'+w.py+'</div><div class="bw hanzi">'+w.word+'</div>'
+      +'<div class="bn">'+(w.src==="上下"?"上下册都有":w.src+"册")+' · 错了'+S.book[c]+'次 · 点我听读音</div>';
+    b.onclick=function(){ speakChar(c); };
+    grid.appendChild(b);
+  });
+}
+function pct(c,a){ return a? Math.round(c/a*100)+"%" : "—"; }
+function renderParent(){
+  pickVoice();   /* 刷新“朗读语音”面板里的当前语音名称 */
+  var t=todayStr(), day=S.daily[t]||{a:0,c:0};
+  var upMastered=S.mastered.filter(function(c){return byChar[c]&&byChar[c].src!=="下";}).length;
+  var downMastered=S.mastered.filter(function(c){return byChar[c]&&byChar[c].src!=="上";}).length;
+  var cards=[
+    [S.mastered.length+" / "+TOTAL,"已掌握汉字（答对过即计入）"],
+    [upMastered+" / "+UP_COUNT+" · "+downMastered+" / "+DOWN_COUNT,"上册已掌握 · 下册已掌握（重复字两边都算）"],
+    [day.a+" 题","今日答题 · 答对 "+day.c+" 题 · 正确率 "+pct(day.c,day.a)],
+    [pct(S.totalCorrect,S.totalAnswered),"总正确率（共答 "+S.totalAnswered+" 题）"],
+    [S.streak+" 天","连续学习天数"],
+    [Object.keys(S.book).length+" 个","生字本里的字"],
+    [S.badges.length+" / "+BADGES.length,"已获得徽章"]
+  ];
+  $("parentStats").innerHTML=cards.map(function(c){
+    return '<div class="stat-card"><div class="sv">'+c[0]+'</div><div class="sl">'+c[1]+'</div></div>';
+  }).join("");
+  $("parentModes").innerHTML=["listen","pinyin","word"].map(function(m){
+    var st=S.modeStats[m];
+    return '<div class="line"><span>'+MODE_NAMES[m]+'</span><span>答 '+st.a+' 题 · 正确率 <b>'+pct(st.c,st.a)+'</b></span></div>';
+  }).join("");
+  var top=Object.keys(S.wrongCounts).sort(function(a,b){return S.wrongCounts[b]-S.wrongCounts[a];}).slice(0,10);
+  $("parentWrong").innerHTML = top.length ? "" : '<span style="color:#93a5e8">还没有错字记录，继续保持！</span>';
+  top.forEach(function(c){
+    var w=byChar[c]; if(!w) return;
+    var b=document.createElement("button");
+    b.className="wrong-chip hanzi";
+    b.innerHTML=c+' <small>'+w.py+' · '+w.word+' · 错'+S.wrongCounts[c]+'次</small>';
+    b.onclick=function(){ speakChar(c); };
+    $("parentWrong").appendChild(b);
+  });
+  $("parentBadges").innerHTML=BADGES.map(function(b){
+    var got=S.badges.indexOf(b.id)>=0;
+    return '<div class="line"><span>'+b.icon+' '+b.name+'（'+b.desc+'）</span><b>'+(got?"已获得":"未获得")+'</b></div>';
+  }).join("");
+  $("bankNote").textContent="字库说明：共 "+TOTAL+" 个字。2024 统编版（部编版）小学语文一年级上册识字表 "+UP_COUNT+" 字（会认字）与写字表 100 字（会写字）去重为 "+UP_COUNT+" 字；下册识字表 282 字与写字表 200 字去重为 "+DOWN_COUNT+" 字；上下册重复的 "+OVERLAP_COUNT+" 字只保留一次（生字本里标注来源学期）。星球按顺序排列：先上册 6 颗，再下册 7 颗，每颗约 45 字，上一颗认识满 "+UNLOCK_NEED+" 个字解锁下一颗。拼音为带声调拼音，多音字取一年级常用读音（如「行」读 xíng、「乐」读 lè、「长」读 cháng）。听音选字使用设备自带的普通话语音朗读（优先选 zh-CN 语音，如 iPhone 的「婷婷」），可以在上方「朗读语音」里试听并查看当前选用的语音；如果设备没有中文语音，朗读会暂停并自动显示拼音提示，不会用英文语音硬读，请按上方提示下载中文语音。学习记录按汉字保存在这台设备的浏览器里，加字库不会清掉已有进度。";
+}
+
+/* ===== wiring ===== */
+$("homeRobot").innerHTML=robotSVG();
+$("gameRobot").innerHTML=robotSVG();
+document.querySelectorAll("#modeRow .mode").forEach(function(el){
+  el.onclick=function(){ S.mode=el.getAttribute("data-mode"); save(); sfx("click"); renderHome(); };
+});
+$("voiceTestBtn").onclick=function(){
+  pickVoice();
+  if(!S.soundOn){ S.soundOn=true; save(); renderHome(); }  /* 点试听就是想听声音，顺手打开声音开关 */
+  if(!speak("你好，陈舒阳。我们一起学汉字。春。春天的春。")) updateVoiceUI();
+};
+$("bookBtn").onclick=function(){ sfx("click"); renderBook(); show("book"); };
+$("parentBtn").onclick=function(){ sfx("click"); renderParent(); show("parent"); };
+$("soundBtn").onclick=function(){
+  S.soundOn=!S.soundOn; save();
+  if(!S.soundOn){ try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){} }
+  renderHome(); if(S.soundOn) sfx("click");
+};
+$("howBtn").onclick=function(){
+  $("pauseTitle").textContent="❓ 怎么玩";
+  $("pauseText").innerHTML="选一种玩法，点一颗星球出发。<br>每关15题，怪兽会慢慢靠近，30秒内答对就能开炮打跑它！<br>第8题是精英怪，第15题是Boss，要答对2题才能打败。<br>能量满了可以放大招。答错的字会进生字本，练对就消失。";
+  $("resumeBtn").textContent="知道啦";
+  $("quitBtn").style.display="none";
+  $("pauseMask").classList.add("show");
+};
+document.querySelectorAll("[data-go]").forEach(function(el){
+  el.onclick=function(){ renderHome(); show("home"); };
+});
+$("bookPracticeBtn").onclick=function(){ sfx("click"); startGame({fromBook:true, mode:S.mode}); };
+$("againBtn").onclick=function(){
+  if(G && G.fromBook && Object.keys(S.book).length){ startGame({fromBook:true, mode:S.mode}); }
+  else if(G && !G.fromBook){ startGame({batch:G.batch, mode:G.mode}); }
+  else { renderHome(); show("home"); }
+};
+$("resultBookBtn").onclick=function(){ renderBook(); show("book"); };
+$("resultHomeBtn").onclick=function(){ renderHome(); show("home"); };
+function setPaused(p, title, text){
+  if(!G || G.finished) return;
+  G.paused=p;
+  if(p){
+    $("pauseTitle").textContent=title||"⏸ 休息一下";
+    $("pauseText").innerHTML=text||"怪兽也停下来等你啦。<br>准备好了就继续战斗！";
+    $("resumeBtn").textContent="继续战斗";
+    $("quitBtn").style.display="";
+    $("pauseMask").classList.add("show");
+    try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
+  }else{
+    $("pauseMask").classList.remove("show");
+  }
+  renderEnergy();
+}
+$("pauseBtn").onclick=function(){ setPaused(true); };
+$("resumeBtn").onclick=function(){
+  $("pauseMask").classList.remove("show");
+  if(G && !G.finished && $("screen-game").classList.contains("active")){ G.paused=false; renderEnergy(); }
+};
+$("quitBtn").onclick=function(){
+  $("pauseMask").classList.remove("show");
+  if(G){ G.finished=true; stopTimer(); }
+  try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
+  renderHome(); show("home");
+};
+$("ultBtn").onclick=function(){
+  if(!G || G.energy<100 || G.locked || G.paused) return;
+  G.energy=0; sfx("ult");
+  answer(true,false,null);
+};
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden && G && !G.finished && $("screen-game").classList.contains("active") && !G.locked){
+    setPaused(true,"⏸ 先暂停一下","你离开了一小会儿，怪兽停下来等你。<br>回来点「继续战斗」就好。");
+  }
+});
+var resetArmed=false;
+$("resetBtn").onclick=function(){
+  if(!resetArmed){
+    resetArmed=true;
+    $("resetBtn").textContent="真的要清空吗？再点一次确认";
+    setTimeout(function(){ resetArmed=false; $("resetBtn").textContent="清空全部学习记录"; },4000);
+    return;
+  }
+  var mode=S.mode, sound=S.soundOn;
+  S=defaultState(); S.mode=mode; S.soundOn=sound;
+  save(); resetArmed=false; $("resetBtn").textContent="清空全部学习记录";
+  renderParent(); renderHome();
+};
+renderHome();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+</body>
+</html>
